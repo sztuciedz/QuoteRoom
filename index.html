@@ -144,6 +144,13 @@ input::placeholder, textarea::placeholder { color: #555; }
 #calcScreen.active ~ #bottomNav { display: flex; }
 .pimg { width:100%; height:100%; object-fit:contain; background:#fff; padding:6px; box-sizing:border-box; }
 .cat-art { width:100%; height:100%; display:block; }
+.price-note { background:#1e1a0e; border:1px solid rgba(212,168,71,0.55); border-radius:8px; padding:14px 16px; margin-bottom:18px; font-size:14px; color:#e8e2d4; line-height:1.6; }
+.price-note b { color:#d4a847; }
+.tier { font-size:16px; font-weight:800; letter-spacing:1px; color:#d4a847; }
+.tier i { font-style:normal; color:#3a3a3a; }
+.delta { font-size:13px; font-weight:700; color:#d4a847; white-space:nowrap; }
+.delta small { display:block; font-size:10px; font-weight:400; color:#999; }
+.tray-badge { display:inline-block; margin-top:4px; font-size:11px; font-weight:600; color:#7fd18b; background:rgba(127,209,139,0.1); border:1px solid rgba(127,209,139,0.35); padding:2px 8px; border-radius:10px; }
 .btn-prev { background: none; border: 1px solid #333; color: #777; padding: 12px 24px; font-size: 13px; border-radius: 6px; }
 .btn-prev:disabled { opacity: 0.25; cursor: default; }
 .btn-next { background: var(--accent); border: none; color: #111; padding: 12px 28px; font-size: 13px; font-weight: 700; border-radius: 6px; }
@@ -305,7 +312,7 @@ input::placeholder, textarea::placeholder { color: #555; }
     <div class="topBar-right">
       <div class="total-box">
         <div class="amt" id="topTotal">£0</div>
-        <div class="lbl">estimation quote</div>
+        <div class="lbl">estimate incl. VAT &amp; fitting</div>
       </div>
       <button class="btn-sm" onclick="goLanding()">← Home</button>
     </div>
@@ -640,16 +647,23 @@ var catalog = {
     {id:'pr3',name:'Wall preparation & plastering',brand:'Service',unit:'m²',price:55,desc:'Wall levelling, skimming and priming'},
   ],
   floor_tiles:[
-    {id:'ft1',name:'Stonehouse Studio Pertosa White Terrazzo Effect Wall & Floor Tiles 600 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm/mainimages/pr6060whi-_-l.png',desc:'Terrazzo · 600x600mm'},
-    {id:'ft2',name:'Sula Gloss White Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Sula',unit:'m²',price:14.95,labour:100,url:'https://www.victorianplumbing.co.uk/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/sul3060g.png',desc:'Marble effect · 300x600mm'},
-    {id:'ft3',name:'Alana Beige Stone Effect Wall and Floor Tiles 600 x 600mm',brand:'Alana',unit:'m²',price:26.94,labour:100,url:'https://www.victorianplumbing.co.uk/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm/mainimages/ala6060bei_n1.png',desc:'Warm stone · 600x600mm'},
-    {id:'ft4',name:'Stonehouse Studio Gio Beige Matt Stone Effect Wall & Floor Tiles 300 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:39.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/gio3060bei.png',desc:'Matt stone · 300x600mm'},
-    {id:'ft5',name:'Abramo Beige Tumbled Edge Limestone Effect Floor Tiles 600 x 900mm',brand:'Abramo',unit:'m²',price:34.95,labour:100,url:'https://www.victorianplumbing.co.uk/abramo-beige-concrete-effect-floor-tiles-600-x-900mm',img:'https://images.victorianplumbing.co.uk/products/abramo-beige-concrete-effect-floor-tiles-600-x-900mm/mainimages/123ab6090bei-1.png',desc:'Limestone · Large format 600x900mm'},
-    {id:'ft6',name:'Denton Mid Oak Wood Effect Tiles 200 x 600mm',brand:'Denton',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/denton-mid-oak-wood-effect-tiles-200-x-600mm',img:'https://images.victorianplumbing.co.uk/products/denton-mid-oak-wood-effect-tiles-200-x-600mm/mainimages/den26mid-_-l.png',desc:'Wood effect porcelain · 200x600mm'},
-    {id:'ft7',name:'Alaric Dark Grey Stone Effect Wall & Floor Tiles 600 x 600mm',brand:'Alaric',unit:'m²',price:19.96,labour:100,url:'https://www.victorianplumbing.co.uk/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm/mainimages/ala6060dgr_l2.png',desc:'Dark stone · 600x600mm'},
-    {id:'ft8',name:'Stonehouse Studio Chequers Large Black & White Wall and Floor Tiles 225 x 225mm',brand:'Stonehouse Studio',unit:'m²',price:39.55,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm/mainimages/cheql-bla_d6.png',desc:'Checkerboard · 225x225mm'},
-    {id:'ft9',name:'Rosario White Marble Effect Wall & Floor Tiles 300 x 600mm',brand:'Rosario',unit:'m²',price:24.94,labour:100,url:'https://www.victorianplumbing.co.uk/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm/mainimages/ros3060whi-_-l.png',desc:'Marble effect · 300x600mm'},
-    {id:'ft10',name:'Verini Encaustic Effect Wall and Floor Tiles 200 x 200mm',brand:'Verini',unit:'m²',price:49.94,labour:100,url:'https://www.victorianplumbing.co.uk/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm',img:'https://images.victorianplumbing.co.uk/products/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm/mainimages/ver-mult_l2.png',desc:'Encaustic pattern · 200x200mm'},
+    {id:'ft1',name:'Adamo White Marble Effect Wall & Floor Tiles 600 x 600mm',brand:'Adamo',unit:'m²',price:24.95,labour:100,url:'https://www.victorianplumbing.co.uk/adamo-white-marble-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/adamo-white-marble-effect-tiles-600-x-600mm/mainimages/adm6060whi_l2.png',desc:'White marble · 600x600mm'},
+    {id:'ft2',name:'Stonehouse Studio Pertosa White Terrazzo Effect Wall & Floor Tiles 600 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm/mainimages/pr6060whi-_-l.png',desc:'Terrazzo · 600x600mm'},
+    {id:'ft3',name:'Sula Gloss White Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Sula',unit:'m²',price:14.95,labour:100,url:'https://www.victorianplumbing.co.uk/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/sul3060g.png',desc:'Marble effect · 300x600mm'},
+    {id:'ft4',name:'Rosario White Marble Effect Wall & Floor Tiles 300 x 600mm',brand:'Rosario',unit:'m²',price:24.94,labour:100,url:'https://www.victorianplumbing.co.uk/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm/mainimages/ros3060whi-_-l.png',desc:'Marble effect · 300x600mm'},
+    {id:'ft5',name:'Alana Beige Stone Effect Wall and Floor Tiles 600 x 600mm',brand:'Alana',unit:'m²',price:26.94,labour:100,url:'https://www.victorianplumbing.co.uk/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm/mainimages/ala6060bei_n1.png',desc:'Warm stone · 600x600mm'},
+    {id:'ft6',name:'Alana White Stone Effect Wall and Floor Tiles 600 x 600mm',brand:'Alana',unit:'m²',price:26.94,labour:100,url:'https://www.victorianplumbing.co.uk/alana-white-stone-effect-wall-and-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alana-white-stone-effect-wall-and-floor-tiles-600-x-600mm/mainimages/ala6060whi-_-l.png',desc:'Light stone · 600x600mm'},
+    {id:'ft7',name:'Stonehouse Studio Gio Beige Matt Stone Effect Wall & Floor Tiles 300 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:39.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/gio3060bei.png',desc:'Matt stone · 300x600mm'},
+    {id:'ft8',name:'Lunara Large Format Beige Stone Effect Tiles 600 x 1200mm',brand:'Lunara',unit:'m²',price:29.95,labour:100,url:'https://www.victorianplumbing.co.uk/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm/mainimages/lun6012bei.png',desc:'Large format stone · 600x1200mm'},
+    {id:'ft9',name:'Lita Anti-slip Ivory Stone Effect Wall and Floor Tiles 900 x 900mm',brand:'Lita',unit:'m²',price:44.95,labour:100,url:'https://www.victorianplumbing.co.uk/lita-anti-slip-ivory-stone-effect-wall-and-floor-tiles-900-x-900mm',img:'https://images.victorianplumbing.co.uk/products/lita-anti-slip-ivory-stone-effect-wall-and-floor-tiles-900-x-900mm/mainimages/li99asivo_n.png',desc:'Anti-slip · Extra large 900x900mm'},
+    {id:'ft10',name:'Abramo Beige Tumbled Edge Limestone Effect Floor Tiles 600 x 900mm',brand:'Abramo',unit:'m²',price:34.95,labour:100,url:'https://www.victorianplumbing.co.uk/abramo-beige-concrete-effect-floor-tiles-600-x-900mm',img:'https://images.victorianplumbing.co.uk/products/abramo-beige-concrete-effect-floor-tiles-600-x-900mm/mainimages/123ab6090bei-1.png',desc:'Limestone · Large format 600x900mm'},
+    {id:'ft11',name:'Lorita Light Grey Concrete Effect Tiles 600 x 600mm',brand:'Lorita',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/lorita-light-grey-concrete-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/lorita-light-grey-concrete-effect-tiles-600-x-600mm/mainimages/lor6060lgr.png',desc:'Concrete effect · 600x600mm · Budget'},
+    {id:'ft12',name:'Denton Mid Oak Wood Effect Tiles 200 x 600mm',brand:'Denton',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/denton-mid-oak-wood-effect-tiles-200-x-600mm',img:'https://images.victorianplumbing.co.uk/products/denton-mid-oak-wood-effect-tiles-200-x-600mm/mainimages/den26mid-_-l.png',desc:'Wood effect porcelain · 200x600mm'},
+    {id:'ft13',name:'Denton Dark Oak Wood Effect Tiles 200 x 600mm',brand:'Denton',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/denton-dark-oak-wood-effect-tiles-200-x-600mm',img:'https://images.victorianplumbing.co.uk/products/denton-dark-oak-wood-effect-tiles-200-x-600mm/mainimages/den26doa.png',desc:'Wood effect porcelain · 200x600mm'},
+    {id:'ft14',name:'Alaric Dark Grey Stone Effect Wall & Floor Tiles 600 x 600mm',brand:'Alaric',unit:'m²',price:19.96,labour:100,url:'https://www.victorianplumbing.co.uk/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm/mainimages/ala6060dgr_l2.png',desc:'Dark stone · 600x600mm'},
+    {id:'ft15',name:'Elementa Copper Oxide Metal Effect Wall & Floor Tiles 600 x 600mm',brand:'Elementa',unit:'m²',price:34.95,labour:100,url:'https://www.victorianplumbing.co.uk/elementa-copper-oxide-metal-effect-wall-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/elementa-copper-oxide-metal-effect-wall-floor-tiles-600-x-600mm/mainimages/ele6060cop.png',desc:'Metal effect copper · 600x600mm'},
+    {id:'ft16',name:'Stonehouse Studio Chequers Large Black & White Wall and Floor Tiles 225 x 225mm',brand:'Stonehouse Studio',unit:'m²',price:39.55,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm/mainimages/cheql-bla_d6.png',desc:'Checkerboard · 225x225mm'},
+    {id:'ft17',name:'Verini Encaustic Effect Wall and Floor Tiles 200 x 200mm',brand:'Verini',unit:'m²',price:49.94,labour:100,url:'https://www.victorianplumbing.co.uk/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm',img:'https://images.victorianplumbing.co.uk/products/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm/mainimages/ver-mult_l2.png',desc:'Encaustic pattern · 200x200mm'},
     {id:'ft_other',name:'OTHER — Supplied by Customer',brand:'',unit:'m²',price:0,labour:120,url:'',img:'',desc:'Labour cost only · Price on assessment · Rate slightly higher due to unknown tile variables · Includes subfloor prep & 6mm cement backboards',isOther:true},
   ],
   floor_lvt:[
@@ -666,16 +680,21 @@ var catalog = {
     {id:'fl_other',name:'OTHER — Supplied by Customer',brand:'',unit:'m²',price:0,labour:60,url:'',img:'',desc:'Labour cost only · Price on assessment · Rate slightly higher due to unknown LVT variables',isOther:true},
   ],
   wall_tiles:[
-    {id:'wt1',name:'Victoria Metro Wall Tiles - Gloss White 200 x 100mm',brand:'Victoria',unit:'m²',price:12.95,labour:65,url:'https://www.victorianplumbing.co.uk/victoria-beveled-edge-metro-gloss-white-wall-tiles-20-x-10cm-pack-of-50',img:'https://images.victorianplumbing.co.uk/products/victoria-beveled-edge-metro-gloss-white-wall-tiles-20-x-10cm-pack-of-50/mainimages/met1020wht-l2.png',desc:'Classic metro · Bevelled edge · 200x100mm'},
-    {id:'wt2',name:'Stonehouse Studio Beauvais Rustic White Zellige Effect Wall Tiles 130 x 130mm',brand:'Stonehouse Studio',unit:'m²',price:38.98,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm/mainimages/bea1313whi_l2a.png',desc:'Trend: handmade zellige look · 130x130mm'},
-    {id:'wt3',name:'Stonehouse Studio Beauvais Rustic Light Blue Zellige Effect Wall Tiles 75 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:36.94,labour:65,url:'https://www.victorianplumbing.co.uk/beauvais-rustic-light-blue-wall-tiles-75-x-300mm',img:'https://images.victorianplumbing.co.uk/products/beauvais-rustic-light-blue-wall-tiles-75-x-300mm/mainimages/bea1313lbl-_-l.png',desc:'Trend: zellige in blue · 75x300mm'},
-    {id:'wt4',name:'Willaton Rustic Green Gloss Wall Tiles 65 x 250mm',brand:'Willaton',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/willaton-rustic-green-gloss-wall-tiles-65-x-250mm',img:'https://images.victorianplumbing.co.uk/products/willaton-rustic-green-gloss-wall-tiles-65-x-250mm/mainimages/wl6525grn_l4n.png',desc:'Trend: deep green gloss · 65x250mm'},
-    {id:'wt5',name:'Stonehouse Studio Matteo Fluted White Wall Tiles 150 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:33.96,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm/mainimages/mat1530whi_d6f.png',desc:'Trend: fluted 3D texture · 150x300mm'},
-    {id:'wt6',name:'Stonehouse Studio Matteo Fluted Green Wall Tiles 150 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:39.95,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-matteo-fluted-green-wall-tiles-150-x-300mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-matteo-fluted-green-wall-tiles-150-x-300mm/mainimages/mat1530grn_d3.png',desc:'Trend: fluted texture in sage green · 150x300mm'},
-    {id:'wt7',name:'Ashoro Kit-Kat Green Wall Tiles 115 x 231mm',brand:'Ashoro',unit:'m²',price:49.95,labour:65,url:'https://www.victorianplumbing.co.uk/ashoro-kit-kat-green-wall-floor-tiles-115-x-231mm',img:'https://images.victorianplumbing.co.uk/products/ashoro-kit-kat-green-wall-floor-tiles-115-x-231mm/mainimages/ash1123grn_n1n.png',desc:'Trend: kit-kat finger tiles · 115x231mm'},
-    {id:'wt8',name:'Argleton Bevelled Kit-Kat Terracotta Wall Tiles 200 x 200mm',brand:'Argleton',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/argleton-bevelled-kit-kat-terracotta-wall-tiles-200-x-200mm',img:'https://images.victorianplumbing.co.uk/products/argleton-bevelled-kit-kat-terracotta-wall-tiles-200-x-200mm/mainimages/arg2020bv_l2.png',desc:'Trend: earthy terracotta · 200x200mm'},
-    {id:'wt9',name:'Casterton Grey Stone Effect Split Face Tiles 100 x 500mm',brand:'Casterton',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/casterton-grey-stone-effect-split-face-tiles-100-x-500mm',img:'https://images.victorianplumbing.co.uk/products/casterton-grey-stone-effect-split-face-tiles-100-x-500mm/mainimages/cas1050gre_l2.png',desc:'Textured split face feature wall · 100x500mm'},
-    {id:'wt10',name:'Tomar Gloss Marble Effect Wall Tiles 300 x 600mm',brand:'Tomar',unit:'m²',price:18.94,labour:65,url:'https://www.victorianplumbing.co.uk/tomar-gloss-marble-effect-wall-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/tomar-gloss-marble-effect-wall-tiles-300-x-600mm/mainimages/tm3060gl_n.png',desc:'Marble effect gloss · 300x600mm'},
+    {id:'wt1',name:'Mantilla White Gloss Rectified Large Format Wall & Floor Tiles 600 x 1200mm',brand:'Mantilla',unit:'m²',price:24.95,labour:65,url:'https://www.victorianplumbing.co.uk/mantilla-white-gloss-rectified-large-format-wall-floor-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/mantilla-white-gloss-rectified-large-format-wall-floor-tiles-600-x-1200mm/mainimages/bw6012g-_-l.png',desc:'Large format 600x1200 · Plain white gloss'},
+    {id:'wt2',name:'Sula Gloss White Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Sula',unit:'m²',price:14.95,labour:65,url:'https://www.victorianplumbing.co.uk/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/sul3060g.png',desc:'300x600 · White marble gloss · Budget'},
+    {id:'wt3',name:'Tomar Gloss Marble Effect Wall Tiles 300 x 600mm',brand:'Tomar',unit:'m²',price:18.94,labour:65,url:'https://www.victorianplumbing.co.uk/tomar-gloss-marble-effect-wall-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/tomar-gloss-marble-effect-wall-tiles-300-x-600mm/mainimages/tm3060gl_n.png',desc:'300x600 · Marble gloss'},
+    {id:'wt4',name:'Adamo White Marble Effect Wall & Floor Tiles 600 x 600mm',brand:'Adamo',unit:'m²',price:24.95,labour:65,url:'https://www.victorianplumbing.co.uk/adamo-white-marble-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/adamo-white-marble-effect-tiles-600-x-600mm/mainimages/adm6060whi_l2.png',desc:'Large format 600x600 · White marble'},
+    {id:'wt5',name:'Naro Cream Polished Onyx Marble Effect Tiles 600 x 600mm',brand:'Naro',unit:'m²',price:34.95,labour:65,url:'https://www.victorianplumbing.co.uk/naro-cream-polished-marble-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/naro-cream-polished-marble-effect-tiles-600-x-600mm/mainimages/nar6060cre_d4.png',desc:'Large format 600x600 · Polished cream onyx'},
+    {id:'wt6',name:'Lunara Large Format Beige Stone Effect Tiles 600 x 1200mm',brand:'Lunara',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm/mainimages/lun6012bei.png',desc:'Large format 600x1200 · Warm beige stone'},
+    {id:'wt7',name:'Lorita Light Grey Concrete Effect Tiles 600 x 600mm',brand:'Lorita',unit:'m²',price:19.95,labour:65,url:'https://www.victorianplumbing.co.uk/lorita-light-grey-concrete-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/lorita-light-grey-concrete-effect-tiles-600-x-600mm/mainimages/lor6060lgr.png',desc:'Large format 600x600 · Light grey concrete'},
+    {id:'wt8',name:'Lorita Dark Grey Concrete Effect Tiles 300 x 600mm',brand:'Lorita',unit:'m²',price:19.95,labour:65,url:'https://www.victorianplumbing.co.uk/lorita-dark-grey-concrete-effect-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/lorita-dark-grey-concrete-effect-tiles-300-x-600mm/mainimages/lor3060dgr.png',desc:'300x600 · Dark grey concrete'},
+    {id:'wt9',name:'Esta Dark Grey Stone Effect Wall Tiles 316 x 600mm',brand:'Esta',unit:'m²',price:19.74,labour:65,url:'https://www.victorianplumbing.co.uk/esta-dark-grey-stone-effect-wall-tiles-316-x-600mm',img:'https://images.victorianplumbing.co.uk/products/esta-dark-grey-stone-effect-wall-tiles-316-x-600mm/mainimages/est-dgry_n.jpg',desc:'316x600 · Dark stone'},
+    {id:'wt10',name:'Malavita Polished Green Onyx Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Malavita',unit:'m²',price:34.95,labour:65,url:'https://www.victorianplumbing.co.uk/malavita-polished-green-onyx-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/malavita-polished-green-onyx-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/ml3060grn.png',desc:'300x600 · Trend: polished green onyx'},
+    {id:'wt11',name:'Harcourt Sage Shaker Style Large Format Wall Tiles 300 x 1200mm',brand:'Harcourt',unit:'m²',price:44.95,labour:65,url:'https://www.victorianplumbing.co.uk/harcourt-sage-shaker-style-large-format-wall-tiles-300-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/harcourt-sage-shaker-style-large-format-wall-tiles-300-x-1200mm/mainimages/har3012sag.png',desc:'Large format 300x1200 · Sage panelled look'},
+    {id:'wt12',name:'Solano Oak Wood Effect Large Format Wall Tiles 330 x 1000mm',brand:'Solano',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/solano-oak-wood-effect-large-format-wall-tiles-330-x-1000mm',img:'https://images.victorianplumbing.co.uk/products/solano-oak-wood-effect-large-format-wall-tiles-330-x-1000mm/mainimages/sl3310oak_n1.png',desc:'Large format 330x1000 · Warm oak effect'},
+    {id:'wt13',name:'Dormido Large Format Oak & Black Slatted Wood Effect Wall Tiles 600 x 1200mm',brand:'Dormido',unit:'m²',price:34.95,labour:65,url:'https://www.victorianplumbing.co.uk/dormido-large-format-oak-black-slatted-wood-effect-wall-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/dormido-large-format-oak-black-slatted-wood-effect-wall-tiles-600-x-1200mm/mainimages/dor6012bla.png',desc:'Large format 600x1200 · Slatted feature wall'},
+    {id:'wt14',name:'Stonehouse Studio Matteo Fluted White Wall Tiles 150 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:33.96,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm/mainimages/mat1530whi_d6f.png',desc:'Feature: fluted texture · 150x300'},
+    {id:'wt15',name:'Stonehouse Studio Beauvais Rustic White Zellige Effect Wall Tiles 130 x 130mm',brand:'Stonehouse Studio',unit:'m²',price:38.98,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm/mainimages/bea1313whi_l2a.png',desc:'Feature: handmade zellige look · 130x130'},
     {id:'wt_other',name:'OTHER — Supplied by Customer',brand:'',unit:'m²',price:0,labour:80,url:'',img:'',desc:'Labour cost only · Price on assessment · Includes wall preparation and waterproofing',isOther:true},
   ],
   wall_panels:[
@@ -719,16 +738,16 @@ var catalog = {
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
   units_enclosure:[
-    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:129.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:199.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black'},
-    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:269.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:389.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
+    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:329.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:399.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black',trayIncluded:true},
+    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:469.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:589.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:499.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
     {id:'ue_other',name:'OTHER — Supplied by Customer',brand:'',unit:'pcs',price:0,install:400,
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
@@ -1140,7 +1159,7 @@ function renderFloorPane() {
         +'</div>'
         +'<div style="padding:12px 14px">'
           +'<div style="font-size:11px;color:#666;line-height:1.5">Porcelain & ceramic tiles — durable, waterproof, wide choice of finishes. From marble effect to concrete look.</div>'
-          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">From £'+fromPrice('floor_tiles')+'/m²</div>'
+          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">£ – £££ · price includes fitting</div>'
         +'</div>'
       +'</div>'
       +'<div id="floorCatLvt" onclick="selectFloorCat(\'lvt\')" style="background:#1a1a1a;border:1px solid #252525;border-radius:10px;cursor:pointer;transition:all 0.15s;overflow:hidden">'
@@ -1152,14 +1171,14 @@ function renderFloorPane() {
         +'</div>'
         +'<div style="padding:12px 14px">'
           +'<div style="font-size:11px;color:#666;line-height:1.5"><b style="color:#aaa">Luxury Vinyl Tile</b> — warm & soft underfoot, 100% waterproof, click-fit installation. No grout needed.</div>'
-          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">From £'+fromPrice('floor_lvt')+'/m²</div>'
+          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">£ – £££ · price includes fitting</div>'
         +'</div>'
       +'</div>'
     +'</div>'
     +'<div id="floorProductsSection" style="display:none">'
       +'<div class="sec-title" id="floorProductsTitle">Products</div>'
-      +'<div id="floorTilesNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">Tile price shown is material only.</b> Installation labour, subfloor preparation and 6mm cement backboards are included in the overall project cost.</div>'
-      +'<div id="floorLvtNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">LVT price shown is material only.</b> Installation labour and 3mm plywood subfloor preparation are included in the overall project cost.</div>'
+      +'<div id="floorTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), professional fitting, subfloor preparation and 6mm cement backer boards.</div>'
+      +'<div id="floorLvtNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> LVT (+10% for cuts &amp; waste), professional fitting and 3mm plywood subfloor preparation.</div>'
       +'<div class="prod-grid" id="grid_floor_active"></div>'
     +'</div>';
   // restore category if already selected
@@ -1258,13 +1277,12 @@ function renderProductGrid(cat, gridId) {
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">';
     if(isOther) {
       html += '<span style="font-size:12px;color:var(--accent);font-weight:600">Labour cost only</span>';
-    } else if(floorMode || wallMode) {
-      html += '<span style="font-size:15px;font-weight:700;color:#fff">'+fmt(p.price)+'<small style="font-size:10px;color:#555;font-weight:400">/m²</small></span>';
     } else {
-      html += '<span style="font-size:15px;font-weight:700;color:#fff">'+fmt(p.price)+'<small style="font-size:10px;color:#555;font-weight:400">/'+p.unit+'</small></span>';
+      html += priceTier(cat, p);
     }
-    if(s) html += '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>';
+    if(s) html += (selDeltaHtml(cat, p.id) || '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>');
     html += '</div>';
+    if(s && (floorMode || wallMode) && !isOther) html += areaCostLine(cat, p);
     // Details button
     if(p.url) {
       html += '<button onclick="event.stopPropagation();try{window.open(\''+p.url+'\',\'_blank\')}catch(e){}" '
@@ -1334,9 +1352,9 @@ function selectFloorProduct(cat, id, deselect) {
     sel[cat][id]={id:p.id,name:p.name,brand:p.brand,unit:'m²',
       price:p.price, labour:labour, qty:qtyWastage, area:area, isOther:!!p.isOther};
   }
+  recalc();
   var g=document.getElementById('grid_floor_active');
   if(g) renderProductGrid(cat,'grid_floor_active');
-  recalc();
 }
 // ══════════════════════════════════════════════════════
 // WALLS
@@ -1372,14 +1390,14 @@ function renderWallPane() {
           + catArt('walltiles')
           + '<div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.75));padding:8px 12px"><div style="font-size:14px;font-weight:700;color:#fff">Wall Tiles</div></div>'
         + '</div>'
-        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5">Ceramic & porcelain — classic, waterproof, wide choice of colours & formats.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">From \xa3'+fromPrice('wall_tiles')+'/m\xb2</div></div>'
+        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5">Ceramic & porcelain — classic, waterproof, wide choice of colours & formats.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">\xa3 \u2013 \xa3\xa3\xa3 \u00b7 price includes fitting</div></div>'
       + '</div>'
       + '<div id="wallCatPanels" data-wcat="panels" onclick="handleWallCatBtn(this)" style="background:#1a1a1a;border:1px solid #252525;border-radius:10px;cursor:pointer;overflow:hidden">'
         + '<div style="width:100%;height:140px;overflow:hidden;position:relative">'
           + catArt('panels')
           + '<div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.75));padding:8px 12px"><div style="font-size:14px;font-weight:700;color:#fff">Wall Panels</div></div>'
         + '</div>'
-        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5"><b style="color:#aaa">Waterproof PVC & SPC panels</b> — grout-free, quick install, seamless finish.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">From \xa3'+fromPrice('wall_panels')+'/m\xb2</div></div>'
+        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5"><b style="color:#aaa">Waterproof PVC & SPC panels</b> — grout-free, quick install, seamless finish.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">\xa3 \u2013 \xa3\xa3\xa3 \u00b7 price includes fitting</div></div>'
       + '</div>'
     + '</div>'
     + '<div id="wallScopeSection" style="display:none">'
@@ -1406,8 +1424,8 @@ function renderWallPane() {
       + '</div>'
       + '<div id="wallProductsSection" style="display:none">'
         + '<div class="sec-title" id="wallProductsTitle">Select a product</div>'
-        + '<div id="wallTilesNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">Tile price shown is material only.</b> Installation includes adhesive, grout and labour. Full tiling service per m\xb2.</div>'
-        + '<div id="wallPanelsNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">Panel price shown is material only.</b> Installation, trims, adhesive and finishing accessories included in overall project cost.</div>'
+        + '<div id="wallTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), adhesive, grout and professional tiling.</div>'
+        + '<div id="wallPanelsNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> panels (+10% waste), trims, adhesive, finishing accessories and professional fitting.</div>'
         + '<div class="prod-grid" id="grid_wall_active"></div>'
       + '</div>'
     + '</div>';
@@ -1450,8 +1468,8 @@ function renderElectricalPane() {
   var html = '<div class="pane-title">&#9889; Electrical</div>'
     + '<div class="pane-sub">Lighting, heating, ventilation and power points</div>'
     + '<div class="divider"></div>'
-    + '<div style="background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:20px;font-size:11px;color:#888;line-height:1.6">'
-      + '&#9432; <b style="color:var(--accent)">All prices include supply and full installation.</b>'
+    + '<div class="price-note">'
+      + '&#9432; <b>All prices include supply and full installation</b> by a qualified electrician.'
     + '</div>'
 
     // SPOTLIGHTS
@@ -1548,9 +1566,9 @@ function renderElectricalMirrors() {
     if(isOther) {
       html += '<span style="font-size:13px;color:var(--accent);font-weight:600">Labour only</span>';
     } else {
-      html += '<span style="font-size:15px;font-weight:700;color:#fff">'+fmt(p.price)+'<small style="font-size:10px;color:#555;font-weight:400"> /unit</small></span>';
+      html += s ? '' : priceTier('electrical_lighting', p);
     }
-    if(s) html += '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>';
+    if(s) html += (selDeltaHtml('electrical_lighting', p.id) || '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>');
     html += '</div>';
     if(p.url) {
       html += '<button data-url="'+p.url+'" onclick="event.stopPropagation();handleDetailsBtn(this)" '
@@ -1690,9 +1708,9 @@ function selectWallProduct(cat, id, deselect) {
       extraFixings:isPanel?300:0
     };
   }
+  recalc();
   var g = document.getElementById('grid_wall_active');
   if(g) renderProductGrid(cat, 'grid_wall_active');
-  recalc();
 }
 
 // ══════════════════════════════════════════════════════
@@ -1776,8 +1794,8 @@ function renderUnitsPane() {
   var html = '<div class="pane-title">&#128703; Units</div>'
     + '<div class="pane-sub">Select sanitaryware and fixtures</div>'
     + '<div class="divider"></div>'
-    + '<div style="background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:20px;font-size:11px;color:#888;line-height:1.6">'
-      + '&#9432; <b style="color:#d4a847">Prices shown are for the unit only.</b> Installation, plumbing and all accessories are included in the overall project cost.'
+    + '<div class="price-note">'
+      + '&#9432; <b>The price includes:</b> the product, professional installation, plumbing connection and all fittings. <b>£</b> budget · <b>££</b> mid-range · <b>£££</b> premium. Once you pick an item you see exactly what it adds to your estimate.'
     + '</div>' + renderFinishBar();
 
   UNIT_CATS.forEach(function(cat) {
@@ -1826,12 +1844,12 @@ function renderUnitsPane() {
         html += '<div style="flex:1;min-width:0">'
           + '<div style="font-size:13px;font-weight:600;color:'+(s?'#d4a847':'#ccc')+';line-height:1.3">'+finishDot(p.finish)+p.name+'</div>'
           + (p.desc ? '<div style="font-size:10px;color:#555;margin-top:3px;line-height:1.4">'+p.desc+'</div>' : '')
+          + (p.trayIncluded ? '<span class="tray-badge">&#10003; Shower tray included in price</span>' : '')
         + '</div>'
         + '<div style="text-align:right;flex-shrink:0">'
           + (isOther
             ? '<div style="font-size:11px;color:#d4a847">Labour only</div>'
-            : '<div style="font-size:15px;font-weight:700;color:'+(s?'#d4a847':'#fff')+'">'+fmt(p.price)+'</div>')
-          + (s ? '<div style="font-size:9px;color:#d4a847;margin-top:2px">&#10003;</div>' : '')
+            : (s ? selDeltaHtml(cat.id, p.id) : priceTier(cat.id, p)))
         + '</div>';
         if(p.url) html += '<button onclick="event.stopPropagation();try{window.open(\''+p.url+'\',\'_blank\')}catch(e){}" style="background:none;border:1px solid #333;color:#777;padding:5px 8px;font-size:10px;border-radius:4px;cursor:pointer;flex-shrink:0">&#x2197;</button>';
         html += '</div>';
@@ -1863,8 +1881,7 @@ function renderTapChoice(group) {
     html += '<div onclick="event.stopPropagation();handleTapToggle(\''+group+'\',\''+tp.id+'\')" style="display:flex;align-items:center;gap:10px;padding:7px 8px;margin-bottom:4px;border-radius:6px;cursor:pointer;background:'+(ts?'rgba(212,168,71,0.10)':'#141414')+';border:1px solid '+(ts?'rgba(212,168,71,0.5)':'#1e1e1e')+'">'
       + '<div style="width:48px;height:48px;border-radius:5px;overflow:hidden;flex-shrink:0;border:1px solid #2a2a2a;background:#1e1e1e">'+(tp.img?'<img src="'+tp.img+'" class="pimg" style="padding:3px" loading="lazy">':'')+'</div>'
       + '<div style="flex:1;min-width:0;font-size:12px;color:'+(ts?'#d4a847':'#ccc')+';line-height:1.3">'+finishDot(tp.finish)+tp.name+'</div>'
-      + '<div style="font-size:14px;font-weight:700;color:'+(ts?'#d4a847':'#fff')+'">'+fmt(tp.price)+'</div>'
-      + (ts?'<span style="font-size:11px;color:#d4a847">&#10003;</span>':'')
+      + (ts ? selDeltaHtml('units_taps', tp.id) : priceTier('units_taps', tp, taps))
       + '</div>';
   }
   return html + '</div>';
@@ -1928,10 +1945,64 @@ function handleUnitToggle(cat, id) {
 // ══════════════════════════════════════════════════════
 // SUMMARY
 // ══════════════════════════════════════════════════════
+
+
+// ── Customer-facing price display: £/££/£££ tier + "+£X incl. fitting" once selected ──
+function priceTier(cat, p, list) {
+  if(!p || p.isOther || !(p.price>0)) return '';
+  var arr = (list || catalog[cat] || []).filter(function(x){ return !x.isOther && x.price>0; }).map(function(x){ return x.price; }).sort(function(a,b){return a-b;});
+  var n = arr.length, r = 0;
+  for(var i=0;i<n;i++) if(arr[i] < p.price) r++;
+  var t = n<3 ? 2 : (r < n/3 ? 1 : (r < 2*n/3 ? 2 : 3));
+  var lbl = t===1?'Budget':t===2?'Mid-range':'Premium';
+  return '<span class="tier" title="'+lbl+'">'+'£'.repeat(t)+'<i>'+'£'.repeat(3-t)+'</i></span>';
+}
+// What one selected line adds to the headline total (incl. fitting, margin and VAT)
+function lineGross(item) {
+  if(!item) return 0;
+  var cfg = getSettings();
+  var net = (item.price||0)*qOf(item) + (item.labour&&item.area ? item.labour*item.area : (item.install||0)*qOf(item)) + (item.extraFixings||0);
+  return net * (1+cfg.margin/100) * (cfg.vatRegistered ? 1+cfg.vat/100 : 1);
+}
+function selDeltaHtml(cat, id) {
+  var it = sel[cat] && sel[cat][id]; if(!it) return '';
+  if(it.area!==undefined && !(it.area>0) && /^(floor_|wall_)/.test(cat)) return '';
+  return '<span class="delta">+'+fmt(lineGross(it))+'<small>incl. fitting &amp; VAT</small></span>';
+}
+
+// Keep every area-priced item in step with the current room size.
+// Material qty = area + 10% waste; labour = area. No area yet -> qty 0 (nothing priced).
+function areaQty(a){ return a>0 ? Math.ceil(Math.round(a*1.1*10000)/100)/100 : 0; }
+function qOf(item){ return (item.qty===undefined||item.qty===null||item.qty==='') ? 1 : Number(item.qty); }
+function syncAreaQuantities() {
+  var d = getDims();
+  ['floor_tiles','floor_lvt'].forEach(function(c){
+    Object.values(sel[c]||{}).forEach(function(it){ it.area=d.floor; it.qty=areaQty(d.floor); });
+  });
+  var wa = (typeof getWallArea==='function') ? getWallArea() : 0;
+  ['wall_tiles','wall_panels'].forEach(function(c){
+    Object.values(sel[c]||{}).forEach(function(it){ it.area=wa; it.qty=areaQty(wa); });
+  });
+  Object.values(sel['ceiling']||{}).forEach(function(it){ it.area=d.floor; it.qty=d.floor; });
+  Object.values(sel['electrical_heating']||{}).forEach(function(it){ it.area=d.floor; it.qty=d.floor; });
+  Object.values(sel['wall_finish']||{}).forEach(function(it){
+    var tiled = (typeof getWallArea==='function') ? getWallArea() : 0;
+    var rest = Math.max(0, d.walls - tiled);
+    it.area=rest; it.qty=rest;
+  });
+}
+// Line shown under a selected area-priced product
+function areaCostLine(cat, p) {
+  var it = sel[cat] && sel[cat][p.id]; if(!it) return '';
+  if(!(it.area>0)) return '<div style="font-size:10px;color:#e07b5a;margin-top:6px">&#9888; '+(cat.indexOf('wall_')===0?'Enter room size and choose coverage area':'Enter room size in Preparations')+' to price this</div>';
+  return '<div style="font-size:11px;color:#999;margin-top:6px;line-height:1.5">Priced for your <b style="color:#d4a847">'+it.area.toFixed(2)+' m\xb2</b> (incl. 10% extra for cuts &amp; waste)</div>';
+}
+
 function recalc() {
   if(!document.getElementById('topTotal')) return {net:0,withMargin:0,prepWithMargin:0,subtotal:0,vatAmount:0,gross:0,breakdown:{},cfg:{vat:20,margin:15,vatRegistered:true}};
   var cfg = getSettings();
-  var allCats = ['floor_tiles','floor_lvt','wall_tiles','wall_panels',
+  syncAreaQuantities();
+  var allCats = ['floor_tiles','floor_lvt','wall_tiles','wall_panels','wall_finish',
     'units_toilet','units_shower','units_enclosure','units_bath','units_basin','units_taps',
     'electrical_lighting','electrical_heating','electrical_ventilation','electrical_shaving',
     'ceiling','finishes'];
@@ -1943,9 +2014,9 @@ function recalc() {
     var catTotal = 0;
     for(var j=0; j<items.length; j++) {
       var item = items[j];
-      catTotal += (item.price||0) * (item.qty||1);
+      catTotal += (item.price||0) * qOf(item);
       if(item.labour && item.area) catTotal += item.labour * item.area;
-      if(item.install) catTotal += item.install * (item.qty||1);
+      if(item.install) catTotal += item.install * qOf(item);
       if(item.extraFixings) catTotal += item.extraFixings;
     }
     net += catTotal;
@@ -1959,7 +2030,7 @@ function recalc() {
 
   var topEl = document.getElementById('topTotal');
   var cpEl  = document.getElementById('cpGrand');
-  if(topEl) topEl.textContent = fmt(subtotal);
+  if(topEl) topEl.textContent = fmt(gross);
   if(cpEl)  cpEl.textContent  = fmt(subtotal);
 
   // Cost panel breakdown
@@ -1970,7 +2041,7 @@ function recalc() {
     units_bath:'Bath', units_basin:'Basin & Vanity', units_taps:'Taps',
     electrical_lighting:'Lighting', electrical_heating:'Underfloor Heating',
     electrical_ventilation:'Ventilation', electrical_shaving:'Shaving Point',
-    ceiling:'Ceiling', finishes:'Finishes'
+    wall_finish:'Walls – Plaster & Paint', ceiling:'Ceiling', finishes:'Finishes'
   };
   var wallSuffix = wallScope==='all'?' (All Walls)':wallScope==='half'?' (Half+Wet)':wallScope==='wet'?' (Wet Area)':'';
   catNames['wall_tiles'] = 'Walls – Tiles'+wallSuffix;
@@ -2180,7 +2251,7 @@ function buildSummary() {
     units_basin:'Basin & Vanity', units_taps:'Taps',
     electrical_lighting:'Lighting', electrical_heating:'Underfloor Heating',
     electrical_ventilation:'Extractor Fan', electrical_shaving:'Shaving Point',
-    ceiling:'Ceiling', finishes:'Finishes'
+    wall_finish:'Walls – Plaster & Paint', ceiling:'Ceiling', finishes:'Finishes'
   };
 
   var allCats = ['floor_tiles','floor_lvt','wall_tiles','wall_panels','wall_finish',
@@ -2218,8 +2289,8 @@ function buildSummary() {
     var items = sel[cat] ? Object.values(sel[cat]) : [];
     if(!items.length) return;
     items.forEach(function(item) {
-      var matCost = (item.price||0)*(item.qty||1);
-      var labCost = item.labour&&item.area ? item.labour*item.area : (item.install||0)*(item.qty||1);
+      var matCost = (item.price||0)*qOf(item);
+      var labCost = item.labour&&item.area ? item.labour*item.area : (item.install||0)*qOf(item);
       var extras  = item.extraFixings||0;
       var itemNet = matCost + labCost + extras;
       var itemGross = itemNet*(1+cfg.margin/100)*(cfg.vatRegistered?1+cfg.vat/100:1);
@@ -2325,7 +2396,7 @@ function buildEmailHTML() {
     units_bath:'Bath', units_basin:'Basin & Vanity', units_taps:'Taps',
     electrical_lighting:'Lighting', electrical_heating:'Underfloor Heating',
     electrical_ventilation:'Extractor Fan', electrical_shaving:'Shaving Point',
-    ceiling:'Ceiling', finishes:'Finishes'
+    wall_finish:'Walls – Plaster & Paint', ceiling:'Ceiling', finishes:'Finishes'
   };
   var allCats = ['floor_tiles','floor_lvt','wall_tiles','wall_panels','wall_finish',
     'units_toilet','units_shower','units_enclosure','units_bath','units_basin','units_taps',
@@ -2342,8 +2413,8 @@ function buildEmailHTML() {
   allCats.forEach(function(cat) {
     var items = sel[cat] ? Object.values(sel[cat]) : [];
     items.forEach(function(item) {
-      var matCost = (item.price||0)*(item.qty||1);
-      var labCost = item.labour&&item.area ? item.labour*item.area : (item.install||0)*(item.qty||1);
+      var matCost = (item.price||0)*qOf(item);
+      var labCost = item.labour&&item.area ? item.labour*item.area : (item.install||0)*qOf(item);
       var gross = Math.round((matCost+labCost+(item.extraFixings||0))*(1+cfg.margin/100)*(cfg.vatRegistered?1+cfg.vat/100:1));
       rows += '<tr><td style="padding:8px 12px;border-bottom:1px solid #eee;color:#555;font-size:13px">'+(catLabels[cat]||cat)+'</td>'
             + '<td style="padding:8px 12px;border-bottom:1px solid #eee;color:#333">'+item.name+'</td>'
@@ -2455,11 +2526,11 @@ function sendContact() {
     units_shower:'Shower',units_enclosure:'Enclosure',units_bath:'Bath',
     units_basin:'Basin',units_taps:'Taps',electrical_lighting:'Lighting',
     electrical_heating:'UFH',electrical_ventilation:'Fan',electrical_shaving:'Shaving Point',
-    ceiling:'Ceiling',finishes:'Finishes'};
+    wall_finish:'Walls – Plaster & Paint',ceiling:'Ceiling',finishes:'Finishes'};
   cats.forEach(function(cat){
     var items=sel[cat]?Object.values(sel[cat]):[];
     items.forEach(function(item){
-      var g=Math.round(((item.price||0)*(item.qty||1)+(item.labour&&item.area?item.labour*item.area:(item.install||0))+(item.extraFixings||0))*(1+t.cfg.margin/100));
+      var g=Math.round(((item.price||0)*qOf(item)+(item.labour&&item.area?item.labour*item.area:(item.install||0)*qOf(item))+(item.extraFixings||0))*(1+t.cfg.margin/100));
       lines.push((cnames[cat]||cat)+': '+item.name+' - \xa3'+g);
     });
   });
@@ -2561,16 +2632,23 @@ var catalog = {
     {id:'pr3',name:'Wall preparation & plastering',brand:'Service',unit:'m²',price:55,desc:'Wall levelling, skimming and priming'},
   ],
   floor_tiles:[
-    {id:'ft1',name:'Stonehouse Studio Pertosa White Terrazzo Effect Wall & Floor Tiles 600 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm/mainimages/pr6060whi-_-l.png',desc:'Terrazzo · 600x600mm'},
-    {id:'ft2',name:'Sula Gloss White Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Sula',unit:'m²',price:14.95,labour:100,url:'https://www.victorianplumbing.co.uk/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/sul3060g.png',desc:'Marble effect · 300x600mm'},
-    {id:'ft3',name:'Alana Beige Stone Effect Wall and Floor Tiles 600 x 600mm',brand:'Alana',unit:'m²',price:26.94,labour:100,url:'https://www.victorianplumbing.co.uk/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm/mainimages/ala6060bei_n1.png',desc:'Warm stone · 600x600mm'},
-    {id:'ft4',name:'Stonehouse Studio Gio Beige Matt Stone Effect Wall & Floor Tiles 300 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:39.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/gio3060bei.png',desc:'Matt stone · 300x600mm'},
-    {id:'ft5',name:'Abramo Beige Tumbled Edge Limestone Effect Floor Tiles 600 x 900mm',brand:'Abramo',unit:'m²',price:34.95,labour:100,url:'https://www.victorianplumbing.co.uk/abramo-beige-concrete-effect-floor-tiles-600-x-900mm',img:'https://images.victorianplumbing.co.uk/products/abramo-beige-concrete-effect-floor-tiles-600-x-900mm/mainimages/123ab6090bei-1.png',desc:'Limestone · Large format 600x900mm'},
-    {id:'ft6',name:'Denton Mid Oak Wood Effect Tiles 200 x 600mm',brand:'Denton',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/denton-mid-oak-wood-effect-tiles-200-x-600mm',img:'https://images.victorianplumbing.co.uk/products/denton-mid-oak-wood-effect-tiles-200-x-600mm/mainimages/den26mid-_-l.png',desc:'Wood effect porcelain · 200x600mm'},
-    {id:'ft7',name:'Alaric Dark Grey Stone Effect Wall & Floor Tiles 600 x 600mm',brand:'Alaric',unit:'m²',price:19.96,labour:100,url:'https://www.victorianplumbing.co.uk/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm/mainimages/ala6060dgr_l2.png',desc:'Dark stone · 600x600mm'},
-    {id:'ft8',name:'Stonehouse Studio Chequers Large Black & White Wall and Floor Tiles 225 x 225mm',brand:'Stonehouse Studio',unit:'m²',price:39.55,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm/mainimages/cheql-bla_d6.png',desc:'Checkerboard · 225x225mm'},
-    {id:'ft9',name:'Rosario White Marble Effect Wall & Floor Tiles 300 x 600mm',brand:'Rosario',unit:'m²',price:24.94,labour:100,url:'https://www.victorianplumbing.co.uk/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm/mainimages/ros3060whi-_-l.png',desc:'Marble effect · 300x600mm'},
-    {id:'ft10',name:'Verini Encaustic Effect Wall and Floor Tiles 200 x 200mm',brand:'Verini',unit:'m²',price:49.94,labour:100,url:'https://www.victorianplumbing.co.uk/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm',img:'https://images.victorianplumbing.co.uk/products/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm/mainimages/ver-mult_l2.png',desc:'Encaustic pattern · 200x200mm'},
+    {id:'ft1',name:'Adamo White Marble Effect Wall & Floor Tiles 600 x 600mm',brand:'Adamo',unit:'m²',price:24.95,labour:100,url:'https://www.victorianplumbing.co.uk/adamo-white-marble-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/adamo-white-marble-effect-tiles-600-x-600mm/mainimages/adm6060whi_l2.png',desc:'White marble · 600x600mm'},
+    {id:'ft2',name:'Stonehouse Studio Pertosa White Terrazzo Effect Wall & Floor Tiles 600 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-pertosa-white-terrazzo-effect-wall-floor-tiles-600-x-600mm/mainimages/pr6060whi-_-l.png',desc:'Terrazzo · 600x600mm'},
+    {id:'ft3',name:'Sula Gloss White Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Sula',unit:'m²',price:14.95,labour:100,url:'https://www.victorianplumbing.co.uk/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/sul3060g.png',desc:'Marble effect · 300x600mm'},
+    {id:'ft4',name:'Rosario White Marble Effect Wall & Floor Tiles 300 x 600mm',brand:'Rosario',unit:'m²',price:24.94,labour:100,url:'https://www.victorianplumbing.co.uk/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/rosario-white-marble-effect-wall-floor-tiles-300-x-600mm/mainimages/ros3060whi-_-l.png',desc:'Marble effect · 300x600mm'},
+    {id:'ft5',name:'Alana Beige Stone Effect Wall and Floor Tiles 600 x 600mm',brand:'Alana',unit:'m²',price:26.94,labour:100,url:'https://www.victorianplumbing.co.uk/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alana-beige-stone-effect-wall-and-floor-tiles-600-x-600mm/mainimages/ala6060bei_n1.png',desc:'Warm stone · 600x600mm'},
+    {id:'ft6',name:'Alana White Stone Effect Wall and Floor Tiles 600 x 600mm',brand:'Alana',unit:'m²',price:26.94,labour:100,url:'https://www.victorianplumbing.co.uk/alana-white-stone-effect-wall-and-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alana-white-stone-effect-wall-and-floor-tiles-600-x-600mm/mainimages/ala6060whi-_-l.png',desc:'Light stone · 600x600mm'},
+    {id:'ft7',name:'Stonehouse Studio Gio Beige Matt Stone Effect Wall & Floor Tiles 300 x 600mm',brand:'Stonehouse Studio',unit:'m²',price:39.95,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-casca-beige-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/gio3060bei.png',desc:'Matt stone · 300x600mm'},
+    {id:'ft8',name:'Lunara Large Format Beige Stone Effect Tiles 600 x 1200mm',brand:'Lunara',unit:'m²',price:29.95,labour:100,url:'https://www.victorianplumbing.co.uk/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm/mainimages/lun6012bei.png',desc:'Large format stone · 600x1200mm'},
+    {id:'ft9',name:'Lita Anti-slip Ivory Stone Effect Wall and Floor Tiles 900 x 900mm',brand:'Lita',unit:'m²',price:44.95,labour:100,url:'https://www.victorianplumbing.co.uk/lita-anti-slip-ivory-stone-effect-wall-and-floor-tiles-900-x-900mm',img:'https://images.victorianplumbing.co.uk/products/lita-anti-slip-ivory-stone-effect-wall-and-floor-tiles-900-x-900mm/mainimages/li99asivo_n.png',desc:'Anti-slip · Extra large 900x900mm'},
+    {id:'ft10',name:'Abramo Beige Tumbled Edge Limestone Effect Floor Tiles 600 x 900mm',brand:'Abramo',unit:'m²',price:34.95,labour:100,url:'https://www.victorianplumbing.co.uk/abramo-beige-concrete-effect-floor-tiles-600-x-900mm',img:'https://images.victorianplumbing.co.uk/products/abramo-beige-concrete-effect-floor-tiles-600-x-900mm/mainimages/123ab6090bei-1.png',desc:'Limestone · Large format 600x900mm'},
+    {id:'ft11',name:'Lorita Light Grey Concrete Effect Tiles 600 x 600mm',brand:'Lorita',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/lorita-light-grey-concrete-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/lorita-light-grey-concrete-effect-tiles-600-x-600mm/mainimages/lor6060lgr.png',desc:'Concrete effect · 600x600mm · Budget'},
+    {id:'ft12',name:'Denton Mid Oak Wood Effect Tiles 200 x 600mm',brand:'Denton',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/denton-mid-oak-wood-effect-tiles-200-x-600mm',img:'https://images.victorianplumbing.co.uk/products/denton-mid-oak-wood-effect-tiles-200-x-600mm/mainimages/den26mid-_-l.png',desc:'Wood effect porcelain · 200x600mm'},
+    {id:'ft13',name:'Denton Dark Oak Wood Effect Tiles 200 x 600mm',brand:'Denton',unit:'m²',price:19.95,labour:100,url:'https://www.victorianplumbing.co.uk/denton-dark-oak-wood-effect-tiles-200-x-600mm',img:'https://images.victorianplumbing.co.uk/products/denton-dark-oak-wood-effect-tiles-200-x-600mm/mainimages/den26doa.png',desc:'Wood effect porcelain · 200x600mm'},
+    {id:'ft14',name:'Alaric Dark Grey Stone Effect Wall & Floor Tiles 600 x 600mm',brand:'Alaric',unit:'m²',price:19.96,labour:100,url:'https://www.victorianplumbing.co.uk/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/alaric-dark-grey-stone-effect-floor-tiles-600-x-600mm/mainimages/ala6060dgr_l2.png',desc:'Dark stone · 600x600mm'},
+    {id:'ft15',name:'Elementa Copper Oxide Metal Effect Wall & Floor Tiles 600 x 600mm',brand:'Elementa',unit:'m²',price:34.95,labour:100,url:'https://www.victorianplumbing.co.uk/elementa-copper-oxide-metal-effect-wall-floor-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/elementa-copper-oxide-metal-effect-wall-floor-tiles-600-x-600mm/mainimages/ele6060cop.png',desc:'Metal effect copper · 600x600mm'},
+    {id:'ft16',name:'Stonehouse Studio Chequers Large Black & White Wall and Floor Tiles 225 x 225mm',brand:'Stonehouse Studio',unit:'m²',price:39.55,labour:100,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-chequers-large-black-white-wall-and-floor-tiles-225-x-225mm/mainimages/cheql-bla_d6.png',desc:'Checkerboard · 225x225mm'},
+    {id:'ft17',name:'Verini Encaustic Effect Wall and Floor Tiles 200 x 200mm',brand:'Verini',unit:'m²',price:49.94,labour:100,url:'https://www.victorianplumbing.co.uk/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm',img:'https://images.victorianplumbing.co.uk/products/verini-encaustic-effect-wall-and-floor-tiles-200-x-200mm/mainimages/ver-mult_l2.png',desc:'Encaustic pattern · 200x200mm'},
     {id:'ft_other',name:'OTHER — Supplied by Customer',brand:'',unit:'m²',price:0,labour:120,url:'',img:'',desc:'Labour cost only · Price on assessment · Rate slightly higher due to unknown tile variables · Includes subfloor prep & 6mm cement backboards',isOther:true},
   ],
   floor_lvt:[
@@ -2587,16 +2665,21 @@ var catalog = {
     {id:'fl_other',name:'OTHER — Supplied by Customer',brand:'',unit:'m²',price:0,labour:60,url:'',img:'',desc:'Labour cost only · Price on assessment · Rate slightly higher due to unknown LVT variables',isOther:true},
   ],
   wall_tiles:[
-    {id:'wt1',name:'Victoria Metro Wall Tiles - Gloss White 200 x 100mm',brand:'Victoria',unit:'m²',price:12.95,labour:65,url:'https://www.victorianplumbing.co.uk/victoria-beveled-edge-metro-gloss-white-wall-tiles-20-x-10cm-pack-of-50',img:'https://images.victorianplumbing.co.uk/products/victoria-beveled-edge-metro-gloss-white-wall-tiles-20-x-10cm-pack-of-50/mainimages/met1020wht-l2.png',desc:'Classic metro · Bevelled edge · 200x100mm'},
-    {id:'wt2',name:'Stonehouse Studio Beauvais Rustic White Zellige Effect Wall Tiles 130 x 130mm',brand:'Stonehouse Studio',unit:'m²',price:38.98,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm/mainimages/bea1313whi_l2a.png',desc:'Trend: handmade zellige look · 130x130mm'},
-    {id:'wt3',name:'Stonehouse Studio Beauvais Rustic Light Blue Zellige Effect Wall Tiles 75 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:36.94,labour:65,url:'https://www.victorianplumbing.co.uk/beauvais-rustic-light-blue-wall-tiles-75-x-300mm',img:'https://images.victorianplumbing.co.uk/products/beauvais-rustic-light-blue-wall-tiles-75-x-300mm/mainimages/bea1313lbl-_-l.png',desc:'Trend: zellige in blue · 75x300mm'},
-    {id:'wt4',name:'Willaton Rustic Green Gloss Wall Tiles 65 x 250mm',brand:'Willaton',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/willaton-rustic-green-gloss-wall-tiles-65-x-250mm',img:'https://images.victorianplumbing.co.uk/products/willaton-rustic-green-gloss-wall-tiles-65-x-250mm/mainimages/wl6525grn_l4n.png',desc:'Trend: deep green gloss · 65x250mm'},
-    {id:'wt5',name:'Stonehouse Studio Matteo Fluted White Wall Tiles 150 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:33.96,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm/mainimages/mat1530whi_d6f.png',desc:'Trend: fluted 3D texture · 150x300mm'},
-    {id:'wt6',name:'Stonehouse Studio Matteo Fluted Green Wall Tiles 150 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:39.95,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-matteo-fluted-green-wall-tiles-150-x-300mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-matteo-fluted-green-wall-tiles-150-x-300mm/mainimages/mat1530grn_d3.png',desc:'Trend: fluted texture in sage green · 150x300mm'},
-    {id:'wt7',name:'Ashoro Kit-Kat Green Wall Tiles 115 x 231mm',brand:'Ashoro',unit:'m²',price:49.95,labour:65,url:'https://www.victorianplumbing.co.uk/ashoro-kit-kat-green-wall-floor-tiles-115-x-231mm',img:'https://images.victorianplumbing.co.uk/products/ashoro-kit-kat-green-wall-floor-tiles-115-x-231mm/mainimages/ash1123grn_n1n.png',desc:'Trend: kit-kat finger tiles · 115x231mm'},
-    {id:'wt8',name:'Argleton Bevelled Kit-Kat Terracotta Wall Tiles 200 x 200mm',brand:'Argleton',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/argleton-bevelled-kit-kat-terracotta-wall-tiles-200-x-200mm',img:'https://images.victorianplumbing.co.uk/products/argleton-bevelled-kit-kat-terracotta-wall-tiles-200-x-200mm/mainimages/arg2020bv_l2.png',desc:'Trend: earthy terracotta · 200x200mm'},
-    {id:'wt9',name:'Casterton Grey Stone Effect Split Face Tiles 100 x 500mm',brand:'Casterton',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/casterton-grey-stone-effect-split-face-tiles-100-x-500mm',img:'https://images.victorianplumbing.co.uk/products/casterton-grey-stone-effect-split-face-tiles-100-x-500mm/mainimages/cas1050gre_l2.png',desc:'Textured split face feature wall · 100x500mm'},
-    {id:'wt10',name:'Tomar Gloss Marble Effect Wall Tiles 300 x 600mm',brand:'Tomar',unit:'m²',price:18.94,labour:65,url:'https://www.victorianplumbing.co.uk/tomar-gloss-marble-effect-wall-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/tomar-gloss-marble-effect-wall-tiles-300-x-600mm/mainimages/tm3060gl_n.png',desc:'Marble effect gloss · 300x600mm'},
+    {id:'wt1',name:'Mantilla White Gloss Rectified Large Format Wall & Floor Tiles 600 x 1200mm',brand:'Mantilla',unit:'m²',price:24.95,labour:65,url:'https://www.victorianplumbing.co.uk/mantilla-white-gloss-rectified-large-format-wall-floor-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/mantilla-white-gloss-rectified-large-format-wall-floor-tiles-600-x-1200mm/mainimages/bw6012g-_-l.png',desc:'Large format 600x1200 · Plain white gloss'},
+    {id:'wt2',name:'Sula Gloss White Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Sula',unit:'m²',price:14.95,labour:65,url:'https://www.victorianplumbing.co.uk/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/sula-gloss-white-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/sul3060g.png',desc:'300x600 · White marble gloss · Budget'},
+    {id:'wt3',name:'Tomar Gloss Marble Effect Wall Tiles 300 x 600mm',brand:'Tomar',unit:'m²',price:18.94,labour:65,url:'https://www.victorianplumbing.co.uk/tomar-gloss-marble-effect-wall-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/tomar-gloss-marble-effect-wall-tiles-300-x-600mm/mainimages/tm3060gl_n.png',desc:'300x600 · Marble gloss'},
+    {id:'wt4',name:'Adamo White Marble Effect Wall & Floor Tiles 600 x 600mm',brand:'Adamo',unit:'m²',price:24.95,labour:65,url:'https://www.victorianplumbing.co.uk/adamo-white-marble-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/adamo-white-marble-effect-tiles-600-x-600mm/mainimages/adm6060whi_l2.png',desc:'Large format 600x600 · White marble'},
+    {id:'wt5',name:'Naro Cream Polished Onyx Marble Effect Tiles 600 x 600mm',brand:'Naro',unit:'m²',price:34.95,labour:65,url:'https://www.victorianplumbing.co.uk/naro-cream-polished-marble-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/naro-cream-polished-marble-effect-tiles-600-x-600mm/mainimages/nar6060cre_d4.png',desc:'Large format 600x600 · Polished cream onyx'},
+    {id:'wt6',name:'Lunara Large Format Beige Stone Effect Tiles 600 x 1200mm',brand:'Lunara',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/lunara-large-format-beige-stone-effect-tiles-600-x-1200mm/mainimages/lun6012bei.png',desc:'Large format 600x1200 · Warm beige stone'},
+    {id:'wt7',name:'Lorita Light Grey Concrete Effect Tiles 600 x 600mm',brand:'Lorita',unit:'m²',price:19.95,labour:65,url:'https://www.victorianplumbing.co.uk/lorita-light-grey-concrete-effect-tiles-600-x-600mm',img:'https://images.victorianplumbing.co.uk/products/lorita-light-grey-concrete-effect-tiles-600-x-600mm/mainimages/lor6060lgr.png',desc:'Large format 600x600 · Light grey concrete'},
+    {id:'wt8',name:'Lorita Dark Grey Concrete Effect Tiles 300 x 600mm',brand:'Lorita',unit:'m²',price:19.95,labour:65,url:'https://www.victorianplumbing.co.uk/lorita-dark-grey-concrete-effect-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/lorita-dark-grey-concrete-effect-tiles-300-x-600mm/mainimages/lor3060dgr.png',desc:'300x600 · Dark grey concrete'},
+    {id:'wt9',name:'Esta Dark Grey Stone Effect Wall Tiles 316 x 600mm',brand:'Esta',unit:'m²',price:19.74,labour:65,url:'https://www.victorianplumbing.co.uk/esta-dark-grey-stone-effect-wall-tiles-316-x-600mm',img:'https://images.victorianplumbing.co.uk/products/esta-dark-grey-stone-effect-wall-tiles-316-x-600mm/mainimages/est-dgry_n.jpg',desc:'316x600 · Dark stone'},
+    {id:'wt10',name:'Malavita Polished Green Onyx Marble Effect Wall and Floor Tiles 300 x 600mm',brand:'Malavita',unit:'m²',price:34.95,labour:65,url:'https://www.victorianplumbing.co.uk/malavita-polished-green-onyx-marble-effect-wall-and-floor-tiles-300-x-600mm',img:'https://images.victorianplumbing.co.uk/products/malavita-polished-green-onyx-marble-effect-wall-and-floor-tiles-300-x-600mm/mainimages/ml3060grn.png',desc:'300x600 · Trend: polished green onyx'},
+    {id:'wt11',name:'Harcourt Sage Shaker Style Large Format Wall Tiles 300 x 1200mm',brand:'Harcourt',unit:'m²',price:44.95,labour:65,url:'https://www.victorianplumbing.co.uk/harcourt-sage-shaker-style-large-format-wall-tiles-300-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/harcourt-sage-shaker-style-large-format-wall-tiles-300-x-1200mm/mainimages/har3012sag.png',desc:'Large format 300x1200 · Sage panelled look'},
+    {id:'wt12',name:'Solano Oak Wood Effect Large Format Wall Tiles 330 x 1000mm',brand:'Solano',unit:'m²',price:29.95,labour:65,url:'https://www.victorianplumbing.co.uk/solano-oak-wood-effect-large-format-wall-tiles-330-x-1000mm',img:'https://images.victorianplumbing.co.uk/products/solano-oak-wood-effect-large-format-wall-tiles-330-x-1000mm/mainimages/sl3310oak_n1.png',desc:'Large format 330x1000 · Warm oak effect'},
+    {id:'wt13',name:'Dormido Large Format Oak & Black Slatted Wood Effect Wall Tiles 600 x 1200mm',brand:'Dormido',unit:'m²',price:34.95,labour:65,url:'https://www.victorianplumbing.co.uk/dormido-large-format-oak-black-slatted-wood-effect-wall-tiles-600-x-1200mm',img:'https://images.victorianplumbing.co.uk/products/dormido-large-format-oak-black-slatted-wood-effect-wall-tiles-600-x-1200mm/mainimages/dor6012bla.png',desc:'Large format 600x1200 · Slatted feature wall'},
+    {id:'wt14',name:'Stonehouse Studio Matteo Fluted White Wall Tiles 150 x 300mm',brand:'Stonehouse Studio',unit:'m²',price:33.96,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-matteo-fluted-white-wall-tiles-150-x-300mm/mainimages/mat1530whi_d6f.png',desc:'Feature: fluted texture · 150x300'},
+    {id:'wt15',name:'Stonehouse Studio Beauvais Rustic White Zellige Effect Wall Tiles 130 x 130mm',brand:'Stonehouse Studio',unit:'m²',price:38.98,labour:65,url:'https://www.victorianplumbing.co.uk/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm',img:'https://images.victorianplumbing.co.uk/products/stonehouse-studio-beauvais-rustic-white-zellige-effect-wall-tiles-130-x-130mm/mainimages/bea1313whi_l2a.png',desc:'Feature: handmade zellige look · 130x130'},
     {id:'wt_other',name:'OTHER — Supplied by Customer',brand:'',unit:'m²',price:0,labour:80,url:'',img:'',desc:'Labour cost only · Price on assessment · Includes wall preparation and waterproofing',isOther:true},
   ],
   wall_panels:[
@@ -2640,16 +2723,16 @@ var catalog = {
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
   units_enclosure:[
-    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:129.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:199.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black'},
-    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:269.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:389.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
+    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:329.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:399.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black',trayIncluded:true},
+    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:469.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:589.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:499.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
     {id:'ue_other',name:'OTHER — Supplied by Customer',brand:'',unit:'pcs',price:0,install:400,
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
