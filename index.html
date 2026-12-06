@@ -150,22 +150,6 @@ input::placeholder, textarea::placeholder { color: #555; }
 .tier i { font-style:normal; color:#3a3a3a; }
 .delta { font-size:13px; font-weight:700; color:#d4a847; white-space:nowrap; }
 .delta small { display:block; font-size:10px; font-weight:400; color:#999; }
-.style-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; margin-bottom:8px; }
-.style-card { background:#1a1a1a; border:1px solid #252525; border-radius:10px; overflow:hidden; cursor:pointer; transition:border-color .15s; display:flex; flex-direction:column; }
-.style-card:hover { border-color:#5a4a22; }
-.style-card.on { border-color:#d4a847; background:#1e1a0e; }
-.style-img { position:relative; height:160px; background:linear-gradient(135deg,#2a2a2a,#151515); }
-.style-img img { width:100%; height:100%; object-fit:cover; display:block; }
-.style-credit { position:absolute; right:6px; bottom:6px; font-size:9px; color:#ddd; background:rgba(0,0,0,.55); padding:2px 6px; border-radius:8px; text-decoration:none; }
-.style-body { padding:12px 14px 14px; display:flex; flex-direction:column; gap:6px; flex:1; }
-.style-name { font-size:15px; font-weight:700; color:#fff; }
-.style-desc { font-size:11px; color:#888; line-height:1.5; }
-.style-items { font-size:11px; color:#aaa; line-height:1.6; margin:0; padding-left:16px; }
-.style-price { margin-top:auto; padding-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-.style-price b { font-size:17px; color:#d4a847; }
-.style-price span { font-size:10px; color:#777; }
-.style-btn { background:#d4a847; color:#111; border:none; font-weight:700; font-size:12px; padding:8px 12px; border-radius:6px; cursor:pointer; white-space:nowrap; }
-.style-card.on .style-btn { background:#2b2414; color:#d4a847; border:1px solid #d4a847; }
 .tray-badge { display:inline-block; margin-top:4px; font-size:11px; font-weight:600; color:#7fd18b; background:rgba(127,209,139,0.1); border:1px solid rgba(127,209,139,0.35); padding:2px 8px; border-radius:10px; }
 .btn-prev { background: none; border: 1px solid #333; color: #777; padding: 12px 24px; font-size: 13px; border-radius: 6px; }
 .btn-prev:disabled { opacity: 0.25; cursor: default; }
@@ -362,8 +346,6 @@ input::placeholder, textarea::placeholder { color: #555; }
         <div class="stat-box"><div class="sl">Floor Area</div><div class="sv" id="sFloor">—</div></div>
         <div class="stat-box"><div class="sl">Wall Area</div><div class="sv" id="sWall">—</div></div>
       </div>
-
-      <div id="stylePacks"></div>
 
       <div class="sec-title">Preparations</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" id="prepCardsGrid">
@@ -1062,7 +1044,6 @@ function initCalc() {
   // panes 1-6 all rendered fresh in goStep // panes 1-4 rendered fresh in goStep
   recalc();
   goStep(0);
-  renderStylePacks();
 }
 
 // ══════════════════════════════════════════════════════
@@ -1120,7 +1101,6 @@ function calcDims() {
     if(g) renderProductGrid(cat,'grid_floor_active');
   }
   recalc();
-  clearTimeout(window._spT); window._spT = setTimeout(renderStylePacks, 250);
 }
 function getDims() {
   var l=parseFloat(document.getElementById('dLen').value)||0;
@@ -1988,137 +1968,6 @@ function selDeltaHtml(cat, id) {
   var it = sel[cat] && sel[cat][id]; if(!it) return '';
   if(it.area!==undefined && !(it.area>0) && /^(floor_|wall_)/.test(cat)) return '';
   return '<span class="delta">+'+fmt(lineGross(it))+'<small>incl. fitting &amp; VAT</small></span>';
-}
-
-
-// ══════════════════════════════════════════════════════
-// READY-MADE STYLES — product sets from the catalogue, priced for the client's room
-// Photos: Unsplash (free for commercial use under the Unsplash License)
-// ══════════════════════════════════════════════════════
-var activeStyle = '';
-var STYLE_PACKS = [
-  { id:'modern_black', name:'Modern Black', finish:'black',
-    desc:'Walk-in shower, matt black brassware and calm grey concrete walls.',
-    img:'https://images.unsplash.com/photo-1793891546404-6169aba691e4?auto=format&fit=crop&w=800&q=70',
-    credit:'Alef Morais', creditUrl:'https://unsplash.com/photos/modern-bathroom-with-black-vanity-oxumKflQGqs',
-    wallScope:'half', floor:'ft14', wall:'wt7',
-    units:{units_toilet:'ut9', units_shower:'us4', units_enclosure:'ue7', units_basin:'bn2'},
-    taps:{basin:'tp4'}, mirror:'el7', extras:['ev1'],
-    items:['Dark stone floor, light grey concrete walls','Black wetroom screen + black thermostatic shower','Matt black wall-hung vanity, black tap','Black-flush toilet, LED mirror, extractor fan'] },
-  { id:'warm_bronze', name:'Warm Bronze & Oak', finish:'bronze',
-    desc:'Oak-look floor, warm beige stone and brushed bronze for a cosy, earthy feel.',
-    img:'https://images.unsplash.com/photo-1763485956310-55f3c0e822d5?auto=format&fit=crop&w=800&q=70',
-    credit:'Peter Muniz', creditUrl:'https://unsplash.com/photos/modern-bathroom-with-stone-tiles-and-wooden-vanity-9OKuf13OidA',
-    wallScope:'half', floor:'ft12', wall:'wt6',
-    units:{units_toilet:'ut5', units_bath:'ub1', units_shower:'us8', units_basin:'bn3'},
-    taps:{basin:'tp8', bath:'tp14'}, mirror:'el3', extras:['ev1'],
-    items:['Wood-effect porcelain floor, large-format beige stone walls','Bath with bronze filler + bronze thermostatic shower','Rustic oak vanity with countertop basin, bronze tap','Rimless toilet, LED mirror, extractor fan'] },
-  { id:'scandi_light', name:'Scandi Light', finish:'chrome',
-    desc:'Bright white walls, terrazzo floor and natural oak - simple and airy.',
-    img:'https://images.unsplash.com/photo-1669192532750-5165016ad000?auto=format&fit=crop&w=800&q=70',
-    credit:'Julia Kun', creditUrl:'https://unsplash.com/photos/a-large-bathroom-with-a-tub-and-a-large-window-FK8os9swIGc',
-    wallScope:'half', floor:'ft2', wall:'wt1',
-    units:{units_toilet:'ut2', units_shower:'us1', units_enclosure:'ue2', units_basin:'bn4'},
-    taps:{basin:'tp3'}, mirror:'el7', extras:['ev1'],
-    items:['White terrazzo floor, 600x1200 white gloss walls','1200x800 sliding shower enclosure with tray','Natural oak vanity with countertop basin, chrome tap','Modern toilet, LED mirror, extractor fan'] },
-  { id:'marble_premium', name:'Marble Premium', finish:'brass',
-    desc:'Full-height polished stone, freestanding bath and brushed brass throughout.',
-    img:'https://images.unsplash.com/photo-1765766600820-58eaf8687f1d?auto=format&fit=crop&w=800&q=70',
-    credit:'Marina Nazina', creditUrl:'https://unsplash.com/photos/modern-bathroom-with-white-bathtub-and-marble-walls-bdPkBPvhemc',
-    wallScope:'all', floor:'ft1', wall:'wt5',
-    units:{units_toilet:'ut10', units_bath:'ub9', units_shower:'us7', units_enclosure:'ue8', units_basin:'bn1'},
-    taps:{basin:'tp6', bath:'tp13'}, mirror:'el5', extras:['eh1','ev1'],
-    items:['White marble floor, polished onyx walls (all walls)','Freestanding bath + brass filler, brass shower pack','Frameless brass wetroom screen, fluted oak vanity','Brass-flush toilet, round brass LED mirror, underfloor heating'] },
-  { id:'sage_natural', name:'Sage & Brass', finish:'brass',
-    desc:'Trend-led sage green panelled tiles with soft stone and brushed brass.',
-    img:'https://images.unsplash.com/photo-1754359667692-34308056cf0e?auto=format&fit=crop&w=800&q=70',
-    credit:'Ela De Pure', creditUrl:'https://unsplash.com/photos/a-modern-bathroom-with-green-marble-and-bathtub-yKKT1HvKyEE',
-    wallScope:'half', floor:'ft6', wall:'wt11',
-    units:{units_toilet:'ut10', units_bath:'ub5', units_shower:'us6', units_enclosure:'ue5', units_basin:'bn5'},
-    taps:{basin:'tp6', bath:'tp13'}, mirror:'el5', extras:['ev1'],
-    items:['Light stone floor, sage shaker-style walls','Bath with brass filler + separate brass shower and screen','Gloss white wall-hung vanity, brass tap','Brass-flush toilet, round brass LED mirror, extractor fan'] },
-  { id:'compact_budget', name:'Compact & Budget', finish:'chrome',
-    desc:'Smart choices for small bathrooms and en-suites without overspending.',
-    img:'https://images.unsplash.com/photo-1587527901949-ab0341697c1e?auto=format&fit=crop&w=800&q=70',
-    credit:'99.films', creditUrl:'https://unsplash.com/photos/bathroom-with-white-toilet-and-shower-48mTwDzizqE',
-    wallScope:'wet', floor:'ft11', wall:'wt2',
-    units:{units_toilet:'ut4', units_shower:'us1', units_enclosure:'ue1', units_basin:'bn10'},
-    taps:{basin:'tp1'}, mirror:'el3', extras:['ev1'],
-    items:['Light grey concrete floor, white marble-effect tiles in the wet area','800x800 quadrant enclosure with tray, chrome shower','Compact wall-hung basin, chrome tap','Rimless back-to-wall toilet, LED mirror, extractor fan'] }
-];
-
-function findStyle(id){ for(var i=0;i<STYLE_PACKS.length;i++) if(STYLE_PACKS[i].id===id) return STYLE_PACKS[i]; return null; }
-
-function applyStyleState(st) {
-  ['floor_tiles','floor_lvt','wall_tiles','wall_panels','units_toilet','units_shower','units_enclosure','units_bath','units_basin','units_taps','electrical_heating','electrical_ventilation'].forEach(function(c){ sel[c]={}; });
-  var keepSpots = sel['electrical_lighting'] && sel['electrical_lighting']['spotlights'];
-  sel['electrical_lighting'] = {}; if(keepSpots) sel['electrical_lighting']['spotlights'] = keepSpots;
-  prepSelected = 0;
-  floorCategory = 'tiles'; wallCategory = 'tiles'; wallScope = st.wallScope;
-  var fp = findProd('floor_tiles', st.floor);
-  if(fp) sel['floor_tiles'][fp.id] = {id:fp.id,name:fp.name,brand:fp.brand,unit:'m²',price:fp.price,labour:fp.labour||100,qty:0,area:0,isOther:false};
-  var wp = findProd('wall_tiles', st.wall);
-  if(wp) sel['wall_tiles'][wp.id] = {id:wp.id,name:wp.name,brand:wp.brand,unit:'m²',price:wp.price,labour:wp.labour||65,qty:0,area:0,isOther:false,extraFixings:0};
-  Object.keys(st.units).forEach(function(c){
-    var p = findProd(c, st.units[c]); if(!p) return;
-    sel[c][p.id] = {id:p.id,name:p.name,brand:p.brand||'',unit:'pcs',price:p.price,install:p.install||0,qty:1,isOther:false};
-  });
-  Object.keys(st.taps||{}).forEach(function(g){
-    var t = findProd('units_taps', st.taps[g]); if(!t) return;
-    sel['units_taps'][t.id] = {id:t.id,name:t.name,brand:t.brand||'',unit:'pcs',price:t.price,install:t.install||0,qty:1,isOther:false};
-  });
-  var m = findProd('electrical_lighting', st.mirror);
-  if(m) sel['electrical_lighting'][m.id] = {id:m.id,name:m.name,brand:m.brand||'',unit:'pcs',price:m.price,install:m.install||150,qty:1,isOther:false};
-  (st.extras||[]).forEach(function(x){
-    if(x==='eh1') sel['electrical_heating']['eh1'] = {id:'eh1',name:'Electric Underfloor Heating Mat',brand:'Devi',unit:'m²',price:0,install:200,qty:0,area:0};
-    if(x==='ev1') sel['electrical_ventilation']['ev1'] = {id:'ev1',name:'Bathroom Extractor Fan with Timer',brand:'Vent-Axia',unit:'pcs',price:0,install:450,qty:1};
-  });
-  brassFinish = st.finish || '';
-}
-
-// Price a style for the current room without changing the client's selections
-function stylePrice(st) {
-  var snap = {sel:JSON.stringify(sel), prep:prepSelected, fc:floorCategory, wc:wallCategory, ws:wallScope, bf:brassFinish};
-  applyStyleState(st);
-  var t = recalc();
-  sel = JSON.parse(snap.sel); prepSelected = snap.prep; floorCategory = snap.fc; wallCategory = snap.wc; wallScope = snap.ws; brassFinish = snap.bf;
-  recalc();
-  return t.gross;
-}
-
-function renderStylePacks() {
-  var box = document.getElementById('stylePacks'); if(!box) return;
-  var d = getDims(); var hasRoom = d.floor > 0;
-  var h = '<div class="sec-title" style="margin-top:22px">Start from a ready-made style <span style="color:#666;text-transform:none;letter-spacing:0">(optional)</span></div>'
-    + '<div class="price-note" style="margin-bottom:14px">&#10024; <b>Pick a style and we price the complete bathroom for your room</b> - tiles, sanitaryware, brassware, mirror, strip-out and fitting. You can still swap any item in the next steps.</div>'
-    + '<div class="style-grid">';
-  STYLE_PACKS.forEach(function(st){
-    var on = activeStyle===st.id;
-    var price = hasRoom ? stylePrice(st) : 0;
-    h += '<div class="style-card'+(on?' on':'')+'" onclick="applyStyle(\''+st.id+'\')">'
-      + '<div class="style-img"><img src="'+st.img+'" alt="'+st.name+' bathroom" loading="lazy" onerror="this.style.display=\'none\'">'
-      + '<a class="style-credit" href="'+st.creditUrl+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">Photo: '+st.credit+' / Unsplash</a></div>'
-      + '<div class="style-body"><div class="style-name">'+finishDot(st.finish)+st.name+'</div>'
-      + '<div class="style-desc">'+st.desc+'</div>'
-      + '<ul class="style-items"><li>'+st.items.join('</li><li>')+'</li></ul>'
-      + '<div class="style-price"><div>'+(hasRoom ? '<b>'+fmt(price)+'</b><br><span>complete, incl. fitting &amp; VAT</span>' : '<span>Enter room size above to see the price</span>')+'</div>'
-      + '<button class="style-btn">'+(on?'&#10003; Selected':'Use this style')+'</button></div>'
-      + '</div></div>';
-  });
-  h += '</div><div style="font-size:10px;color:#555;margin-top:4px">Photos are illustrative examples of each style (Unsplash License). Your bathroom uses the listed products.</div>';
-  box.innerHTML = h;
-}
-
-function applyStyle(id) {
-  var st = findStyle(id); if(!st) return;
-  if(activeStyle===id) { activeStyle=''; renderStylePacks(); return; }
-  applyStyleState(st);
-  activeStyle = id;
-  renderPrepCards();
-  recalc();
-  renderStylePacks();
-  var d = getDims();
-  showToast(d.floor>0 ? 'Style "'+st.name+'" applied - '+fmt(recalc().gross)+'. Swap any item in the next steps.' : 'Style "'+st.name+'" applied. Enter your room size to see the price.');
 }
 
 // Keep every area-priced item in step with the current room size.
