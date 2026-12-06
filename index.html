@@ -1323,7 +1323,7 @@ function renderProductGrid(cat, gridId) {
     html += '<div style="width:100%;height:130px;overflow:hidden;background:#1a1a1a;border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:center">';
     var thumbSrc = tileThumb(cat, p);
     if(thumbSrc) {
-      html += '<img src="'+thumbSrc+'" alt="" loading="lazy" class="pimg"'+(TILE_CATS[cat]&&!isOther?' style="object-fit:cover;padding:0" onerror="tileThumbFallback(this,\''+cat+'\',\''+p.id+'\')"':'')+'>';
+      html += '<img src="'+thumbSrc+'" alt="" loading="lazy" class="pimg"'+(TILE_CATS[cat]&&!isOther&&p.swatch?' onerror="tileThumbFallback(this,\''+cat+'\',\''+p.id+'\')"':'')+'>';
     } else {
       // SVG placeholder in accent color
       html += '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 9v12"/></svg>';
@@ -2368,7 +2368,7 @@ function buildSummary() {
       // Thumbnail
       html += '<div style="width:52px;height:52px;background:#141414;border-radius:6px;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center">';
       var sumThumb = tileThumb(cat, item);
-      if(sumThumb) html += '<img src="'+sumThumb+'" class="pimg"'+(TILE_CATS[cat]&&!item.isOther?' style="object-fit:cover;padding:0" onerror="tileThumbFallback(this,\''+cat+'\',\''+item.id+'\')"':'')+'>';
+      if(sumThumb) html += '<img src="'+sumThumb+'" class="pimg"'+(TILE_CATS[cat]&&!item.isOther&&item.swatch?' onerror="tileThumbFallback(this,\''+cat+'\',\''+item.id+'\')"':'')+'>';
       else html += svgIcon(iconName, 24);
       html += '</div>';
       html += '<div style="flex:1">'
@@ -3372,44 +3372,19 @@ function v3Shade(hex, f) { // f -1..1 darker/lighter
 }
 
 // ── Surface spec from a floor / wall product ──
-// Tile / panel thumbnails: a close-up of the tile itself, never a room photo.
-// Uses the product's swatch photo when the catalog has one, otherwise draws the pattern.
+// Tile / panel thumbnails: the VP close-up of the tile (swatch) when the catalog has one,
+// otherwise the regular product photo. Drawn patterns are used only in the 3D view.
 var TILE_CATS = {floor_tiles:1, floor_lvt:1, wall_tiles:1, wall_panels:1};
-var tileSwatchCache = {};
 function tileThumb(cat, p) {
   if(!p) return '';
-  if(!TILE_CATS[cat] || p.isOther) return p.img || '';
-  if(p.swatch) return p.swatch;
-  return tileDrawn(cat, p);
+  if(TILE_CATS[cat] && !p.isOther && p.swatch) return p.swatch;
+  return p.img || '';
 }
-// If a swatch photo fails to load, fall back to the drawn pattern
+// If a swatch photo fails to load, fall back to the regular product photo
 function tileThumbFallback(img, cat, id) {
   img.onerror = null;
   var p = (catalog[cat]||[]).filter(function(x){ return x.id===id; })[0];
-  img.src = p ? tileDrawn(cat, p) : '';
-}
-function tileDrawn(cat, p) {
-  var s = v3Spec(p, cat), key = s.key;
-  if(tileSwatchCache[key]) return tileSwatchCache[key];
-  try {
-    var S = 300, span = Math.max(s.w, s.h) * 1.6, ppm = S / Math.max(span, 0.3);
-    var tw = s.w*ppm, th = s.h*ppm;
-    var cv = document.createElement('canvas'); cv.width = S; cv.height = S;
-    var ctx = cv.getContext('2d'), seed = v3Hash(key);
-    var ny = Math.ceil(S/th)+1, nx = Math.ceil(S/tw)+2;
-    for(var r=0;r<ny;r++){
-      var off = s.stagger ? ((r*s.stagger)%1)*tw : 0;
-      for(var c=-1;c<nx;c++){
-        var x0 = c*tw + off - tw*0.3, y0 = r*th - th*0.3;
-        ctx.save(); ctx.translate(x0, y0); ctx.beginPath(); ctx.rect(0,0,tw,th); ctx.clip();
-        v3DrawTile(ctx, s, tw, th, v3Rng(seed + c*7919 + r*104729), c, r, ppm);
-        ctx.restore();
-        var g = Math.max(1, s.gw*ppm); ctx.fillStyle = s.grout;
-        ctx.fillRect(x0-g/2, y0, g, th); ctx.fillRect(x0, y0-g/2, tw, g);
-      }
-    }
-    return (tileSwatchCache[key] = cv.toDataURL('image/jpeg', 0.85));
-  } catch(e) { console.warn('tile swatch', e); return p.img || ''; }
+  if(p && p.img && img.src !== p.img) img.src = p.img; else img.style.visibility = 'hidden';
 }
 
 function v3Spec(p, kind) {
