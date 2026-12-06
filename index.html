@@ -3616,19 +3616,18 @@ function v3SurfaceTex(T, s) {
   t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
   var out = { tex:t, BW:BW, BH:BH, rough:s.rough, metal:s.metal, photo:false };
   V3.tex[key] = out;
-  if(useImg) { // swap in the product photo, cropped to the centre of the picture, one copy per tile
+  if(useImg) { // swap in the product photo (a close-up swatch of the tile): the whole picture, fitted to each tile
     var im = new Image(); im.crossOrigin = 'anonymous';
     var px = Math.min(1024, Math.round(Math.max(tw, th)));
     im.onload = function() {
       try {
         var iw = im.naturalWidth, ih = im.naturalHeight, ta = tw/th;
-        var cw = Math.min(iw, ih*ta)*0.7, ch = cw/ta, sx = (iw-cw)/2, sy = (ih-ch)/2;
+        var cw = Math.min(iw, ih*ta)*0.98, ch = cw/ta, sx = (iw-cw)/2, sy = (ih-ch)/2;
         for(var r=0;r<ny;r++){
           var off = s.stagger ? ((r*s.stagger)%1)*tw : 0;
           for(var c=-1;c<=nx;c++){
             var x0 = c*tw + off; if(x0 > cv.width || x0+tw < 0) continue;
-            var rnd = v3Rng(seed + (((c%nx)+nx)%nx)*7919 + r*104729), jx = (rnd()-0.5)*(iw-cw)*0.5, jy = (rnd()-0.5)*(ih-ch)*0.5;
-            ctx.drawImage(im, sx+jx, sy+jy, cw, ch, x0, r*th, tw, th);
+            ctx.drawImage(im, sx, sy, cw, ch, x0, r*th, tw, th);
           }
         }
         grout();
