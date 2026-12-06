@@ -199,7 +199,7 @@ input::placeholder, textarea::placeholder { color: #555; }
 .viz3d-title { font-size:13px; font-weight:700; color:#eee; }
 .viz3d-title span { font-weight:400; color:#777; font-size:11px; margin-left:6px; }
 .viz3d-btns { display:flex; gap:6px; }
-.viz3d-btns button { background:#1f1f1f; border:1px solid #333; color:#bbb; font-size:11px; padding:5px 10px; border-radius:6px; }
+.viz3d-btns button { white-space:nowrap; background:#1f1f1f; border:1px solid #333; color:#bbb; font-size:11px; padding:5px 10px; border-radius:6px; }
 .viz3d-btns button:hover { border-color:#d4a847; color:#d4a847; }
 .viz3d-body { position:relative; height:360px; background:radial-gradient(ellipse at 50% 38%, #303030 0%, #181818 62%, #121212 100%); }
 .viz3d.tall .viz3d-body { height:min(72vh,680px); }
@@ -374,6 +374,7 @@ input::placeholder, textarea::placeholder { color: #555; }
       <div class="viz3d-head">
         <div class="viz3d-title">&#129482; Your bathroom in 3D<span id="viz3dSub"></span></div>
         <div class="viz3d-btns">
+          <button onclick="v3TogglePhoto()" id="viz3dPhoto" title="Switch between tiles from the product photos and drawn tiles">Photo tiles</button>
           <button onclick="v3ResetView()" title="Reset view">&#10227; Reset</button>
           <button onclick="v3ToggleTall()" title="Bigger / smaller">&#10530;</button>
           <button onclick="v3ToggleOpen()" id="viz3dToggle">Hide</button>
@@ -3347,7 +3348,9 @@ function handleImgUpload(event,cat,id){
 // sanitaryware placed along the walls, brassware in the chosen finish.
 // ══════════════════════════════════════════════════════
 var V3_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-var V3 = { T:null, loading:null, failed:false, main:null, thumb:null, tex:{}, open:true, tall:false, timer:null, sig:'' };
+var V3 = { T:null, loading:null, failed:false, main:null, thumb:null, tex:{}, open:true, tall:false, timer:null, sig:'', photo:true, photoTimer:null };
+// Product photos go through a free image proxy (wsrv.nl) that adds the CORS header WebGL needs
+var V3_PROXY = 'https://wsrv.nl/?url=';
 
 function v3Load() {
   if(V3.T) return Promise.resolve(V3.T);
@@ -3420,6 +3423,7 @@ function v3Spec(p, kind) {
   if(s.pat==='marble' && v3Lum(s.base)<0.45) s.vein = '#d9d3c8';
   if(has('cream','onyx') && v3Lum(s.base)>0.5) s.vein = '#b39a72';
   if(!p || p.isOther) { s.pat='plain'; s.base='#bdb8ae'; }
+  s.img = (p && !p.isOther && p.img) ? p.img : '';
   s.grout = v3Lum(s.base) > 0.5 ? v3Shade(s.base,-0.16) : '#2c2c2c';
   if(s.pat==='chequer') s.grout='#9c9a95';
   return s;
@@ -3581,7 +3585,8 @@ function v3DrawTile(ctx, s, tw, th, rnd, ci, ri, ppm) {
 }
 // Seamless texture block covering a whole number of tiles
 function v3SurfaceTex(T, s) {
-  if(V3.tex[s.key]) return V3.tex[s.key];
+  var useImg = V3.photo && !!s.img, key = s.key + (useImg ? '|photo' : '');
+  if(V3.tex[key]) return V3.tex[key];
   var nx = Math.max(1, Math.round(1.2/s.w)), ny = Math.max(1, Math.round(1.2/s.h));
   if(s.stagger===0.5) ny = Math.max(2, ny + ny%2);
   else if(s.stagger) ny = Math.max(3, Math.round(ny/3)*3);
@@ -3598,18 +3603,57 @@ function v3SurfaceTex(T, s) {
       ctx.restore();
     }
   }
-  // grout / seams
-  var g = Math.max(1, s.gw*ppm); ctx.fillStyle = s.grout;
-  for(var r2=0;r2<=ny;r2++) ctx.fillRect(0, r2*th - g/2, cv.width, g);
-  for(var r3=0;r3<ny;r3++){
-    var off2 = s.stagger ? ((r3*s.stagger)%1)*tw : 0;
-    for(var c2=-1;c2<=nx+1;c2++) ctx.fillRect(c2*tw+off2-g/2, r3*th, g, th);
+  function grout() {
+    var g = Math.max(1, s.gw*ppm); ctx.fillStyle = s.grout;
+    for(var r2=0;r2<=ny;r2++) ctx.fillRect(0, r2*th - g/2, cv.width, g);
+    for(var r3=0;r3<ny;r3++){
+      var off2 = s.stagger ? ((r3*s.stagger)%1)*tw : 0;
+      for(var c2=-1;c2<=nx+1;c2++) ctx.fillRect(c2*tw+off2-g/2, r3*th, g, th);
+    }
   }
+  grout();
   var t = new T.CanvasTexture(cv);
   t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-  var out = { tex:t, BW:BW, BH:BH, rough:s.rough, metal:s.metal };
-  V3.tex[s.key] = out;
+  var out = { tex:t, BW:BW, BH:BH, rough:s.rough, metal:s.metal, photo:false };
+  V3.tex[key] = out;
+  if(useImg) { // swap in the product photo, cropped to the centre of the picture, one copy per tile
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    var px = Math.min(1024, Math.round(Math.max(tw, th)));
+    im.onload = function() {
+      try {
+        var iw = im.naturalWidth, ih = im.naturalHeight, ta = tw/th;
+        var cw = Math.min(iw, ih*ta)*0.7, ch = cw/ta, sx = (iw-cw)/2, sy = (ih-ch)/2;
+        for(var r=0;r<ny;r++){
+          var off = s.stagger ? ((r*s.stagger)%1)*tw : 0;
+          for(var c=-1;c<=nx;c++){
+            var x0 = c*tw + off; if(x0 > cv.width || x0+tw < 0) continue;
+            var rnd = v3Rng(seed + (((c%nx)+nx)%nx)*7919 + r*104729), jx = (rnd()-0.5)*(iw-cw)*0.5, jy = (rnd()-0.5)*(ih-ch)*0.5;
+            ctx.drawImage(im, sx+jx, sy+jy, cw, ch, x0, r*th, tw, th);
+          }
+        }
+        grout();
+        t.needsUpdate = true; out.photo = true;
+        v3PhotoReady();
+      } catch(e) { console.warn('photo texture', e); }
+    };
+    im.onerror = function(){ console.warn('photo texture unavailable for', s.img); };
+    im.src = V3_PROXY + encodeURIComponent(s.img.replace(/^https?:\/\//,'')) + '&w=' + px + '&output=jpg&q=85';
+  }
   return out;
+}
+function v3PhotoReady() {
+  clearTimeout(V3.photoTimer);
+  V3.photoTimer = setTimeout(function(){
+    v3Request();
+    if(typeof scheduleStyleThumbs === 'function') { styleThumbSig = ''; scheduleStyleThumbs(); }
+  }, 250);
+}
+function v3TogglePhoto() {
+  V3.photo = !V3.photo;
+  try { localStorage.setItem('qr_viz3d_photo', V3.photo ? '1' : '0'); } catch(e) {}
+  var b = document.getElementById('viz3dPhoto'); if(b) b.textContent = V3.photo ? 'Photo tiles' : 'Drawn tiles';
+  V3.sig = ''; v3Schedule();
+  styleThumbSig = ''; scheduleStyleThumbs();
 }
 
 // ── State: what to draw ──
@@ -4092,7 +4136,8 @@ function v3RenderSnapshot(st, w, h) {
 // ── Main viewer ──
 function v3Init() {
   var box = document.getElementById('viz3d'); if(!box) return;
-  try { V3.open = localStorage.getItem('qr_viz3d_open') !== '0'; } catch(e) {}
+  try { V3.open = localStorage.getItem('qr_viz3d_open') !== '0'; V3.photo = localStorage.getItem('qr_viz3d_photo') !== '0'; } catch(e) {}
+  var pb = document.getElementById('viz3dPhoto'); if(pb) pb.textContent = V3.photo ? 'Photo tiles' : 'Drawn tiles';
   box.classList.toggle('closed', !V3.open);
   v3SyncBtn();
   v3Schedule();
