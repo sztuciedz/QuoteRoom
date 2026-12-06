@@ -144,6 +144,13 @@ input::placeholder, textarea::placeholder { color: #555; }
 #calcScreen.active ~ #bottomNav { display: flex; }
 .pimg { width:100%; height:100%; object-fit:contain; background:#fff; padding:6px; box-sizing:border-box; }
 .cat-art { width:100%; height:100%; display:block; }
+.price-note { background:#1e1a0e; border:1px solid rgba(212,168,71,0.55); border-radius:8px; padding:14px 16px; margin-bottom:18px; font-size:14px; color:#e8e2d4; line-height:1.6; }
+.price-note b { color:#d4a847; }
+.tier { font-size:16px; font-weight:800; letter-spacing:1px; color:#d4a847; }
+.tier i { font-style:normal; color:#3a3a3a; }
+.delta { font-size:13px; font-weight:700; color:#d4a847; white-space:nowrap; }
+.delta small { display:block; font-size:10px; font-weight:400; color:#999; }
+.tray-badge { display:inline-block; margin-top:4px; font-size:11px; font-weight:600; color:#7fd18b; background:rgba(127,209,139,0.1); border:1px solid rgba(127,209,139,0.35); padding:2px 8px; border-radius:10px; }
 .btn-prev { background: none; border: 1px solid #333; color: #777; padding: 12px 24px; font-size: 13px; border-radius: 6px; }
 .btn-prev:disabled { opacity: 0.25; cursor: default; }
 .btn-next { background: var(--accent); border: none; color: #111; padding: 12px 28px; font-size: 13px; font-weight: 700; border-radius: 6px; }
@@ -305,7 +312,7 @@ input::placeholder, textarea::placeholder { color: #555; }
     <div class="topBar-right">
       <div class="total-box">
         <div class="amt" id="topTotal">£0</div>
-        <div class="lbl">estimation quote</div>
+        <div class="lbl">estimate incl. VAT &amp; fitting</div>
       </div>
       <button class="btn-sm" onclick="goLanding()">← Home</button>
     </div>
@@ -731,16 +738,16 @@ var catalog = {
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
   units_enclosure:[
-    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:129.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:199.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black'},
-    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:269.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:389.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
+    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:329.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:399.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black',trayIncluded:true},
+    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:469.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:589.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:499.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
     {id:'ue_other',name:'OTHER — Supplied by Customer',brand:'',unit:'pcs',price:0,install:400,
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
@@ -1152,7 +1159,7 @@ function renderFloorPane() {
         +'</div>'
         +'<div style="padding:12px 14px">'
           +'<div style="font-size:11px;color:#666;line-height:1.5">Porcelain & ceramic tiles — durable, waterproof, wide choice of finishes. From marble effect to concrete look.</div>'
-          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">From £'+fromPrice('floor_tiles')+'/m²</div>'
+          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">£ – £££ · price includes fitting</div>'
         +'</div>'
       +'</div>'
       +'<div id="floorCatLvt" onclick="selectFloorCat(\'lvt\')" style="background:#1a1a1a;border:1px solid #252525;border-radius:10px;cursor:pointer;transition:all 0.15s;overflow:hidden">'
@@ -1164,14 +1171,14 @@ function renderFloorPane() {
         +'</div>'
         +'<div style="padding:12px 14px">'
           +'<div style="font-size:11px;color:#666;line-height:1.5"><b style="color:#aaa">Luxury Vinyl Tile</b> — warm & soft underfoot, 100% waterproof, click-fit installation. No grout needed.</div>'
-          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">From £'+fromPrice('floor_lvt')+'/m²</div>'
+          +'<div style="font-size:11px;color:#d4a847;margin-top:6px">£ – £££ · price includes fitting</div>'
         +'</div>'
       +'</div>'
     +'</div>'
     +'<div id="floorProductsSection" style="display:none">'
       +'<div class="sec-title" id="floorProductsTitle">Products</div>'
-      +'<div id="floorTilesNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">Tile price shown is material only.</b> Installation labour, subfloor preparation and 6mm cement backboards are included in the overall project cost.</div>'
-      +'<div id="floorLvtNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">LVT price shown is material only.</b> Installation labour and 3mm plywood subfloor preparation are included in the overall project cost.</div>'
+      +'<div id="floorTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), professional fitting, subfloor preparation and 6mm cement backer boards.</div>'
+      +'<div id="floorLvtNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> LVT (+10% for cuts &amp; waste), professional fitting and 3mm plywood subfloor preparation.</div>'
       +'<div class="prod-grid" id="grid_floor_active"></div>'
     +'</div>';
   // restore category if already selected
@@ -1270,12 +1277,10 @@ function renderProductGrid(cat, gridId) {
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">';
     if(isOther) {
       html += '<span style="font-size:12px;color:var(--accent);font-weight:600">Labour cost only</span>';
-    } else if(floorMode || wallMode) {
-      html += '<span style="font-size:15px;font-weight:700;color:#fff">'+fmt(p.price)+'<small style="font-size:10px;color:#555;font-weight:400">/m²</small></span>';
     } else {
-      html += '<span style="font-size:15px;font-weight:700;color:#fff">'+fmt(p.price)+'<small style="font-size:10px;color:#555;font-weight:400">/'+p.unit+'</small></span>';
+      html += priceTier(cat, p);
     }
-    if(s) html += '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>';
+    if(s) html += (selDeltaHtml(cat, p.id) || '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>');
     html += '</div>';
     if(s && (floorMode || wallMode) && !isOther) html += areaCostLine(cat, p);
     // Details button
@@ -1385,14 +1390,14 @@ function renderWallPane() {
           + catArt('walltiles')
           + '<div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.75));padding:8px 12px"><div style="font-size:14px;font-weight:700;color:#fff">Wall Tiles</div></div>'
         + '</div>'
-        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5">Ceramic & porcelain — classic, waterproof, wide choice of colours & formats.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">From \xa3'+fromPrice('wall_tiles')+'/m\xb2</div></div>'
+        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5">Ceramic & porcelain — classic, waterproof, wide choice of colours & formats.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">\xa3 \u2013 \xa3\xa3\xa3 \u00b7 price includes fitting</div></div>'
       + '</div>'
       + '<div id="wallCatPanels" data-wcat="panels" onclick="handleWallCatBtn(this)" style="background:#1a1a1a;border:1px solid #252525;border-radius:10px;cursor:pointer;overflow:hidden">'
         + '<div style="width:100%;height:140px;overflow:hidden;position:relative">'
           + catArt('panels')
           + '<div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.75));padding:8px 12px"><div style="font-size:14px;font-weight:700;color:#fff">Wall Panels</div></div>'
         + '</div>'
-        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5"><b style="color:#aaa">Waterproof PVC & SPC panels</b> — grout-free, quick install, seamless finish.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">From \xa3'+fromPrice('wall_panels')+'/m\xb2</div></div>'
+        + '<div style="padding:10px 14px"><div style="font-size:11px;color:#666;line-height:1.5"><b style="color:#aaa">Waterproof PVC & SPC panels</b> — grout-free, quick install, seamless finish.</div><div style="font-size:11px;color:#d4a847;margin-top:5px">\xa3 \u2013 \xa3\xa3\xa3 \u00b7 price includes fitting</div></div>'
       + '</div>'
     + '</div>'
     + '<div id="wallScopeSection" style="display:none">'
@@ -1419,8 +1424,8 @@ function renderWallPane() {
       + '</div>'
       + '<div id="wallProductsSection" style="display:none">'
         + '<div class="sec-title" id="wallProductsTitle">Select a product</div>'
-        + '<div id="wallTilesNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">Tile price shown is material only.</b> Installation includes adhesive, grout and labour. Full tiling service per m\xb2.</div>'
-        + '<div id="wallPanelsNote" style="display:none;background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#888;line-height:1.6">&#9432; <b style="color:#d4a847">Panel price shown is material only.</b> Installation, trims, adhesive and finishing accessories included in overall project cost.</div>'
+        + '<div id="wallTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), adhesive, grout and professional tiling.</div>'
+        + '<div id="wallPanelsNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> panels (+10% waste), trims, adhesive, finishing accessories and professional fitting.</div>'
         + '<div class="prod-grid" id="grid_wall_active"></div>'
       + '</div>'
     + '</div>';
@@ -1463,8 +1468,8 @@ function renderElectricalPane() {
   var html = '<div class="pane-title">&#9889; Electrical</div>'
     + '<div class="pane-sub">Lighting, heating, ventilation and power points</div>'
     + '<div class="divider"></div>'
-    + '<div style="background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:20px;font-size:11px;color:#888;line-height:1.6">'
-      + '&#9432; <b style="color:var(--accent)">All prices include supply and full installation.</b>'
+    + '<div class="price-note">'
+      + '&#9432; <b>All prices include supply and full installation</b> by a qualified electrician.'
     + '</div>'
 
     // SPOTLIGHTS
@@ -1561,9 +1566,9 @@ function renderElectricalMirrors() {
     if(isOther) {
       html += '<span style="font-size:13px;color:var(--accent);font-weight:600">Labour only</span>';
     } else {
-      html += '<span style="font-size:15px;font-weight:700;color:#fff">'+fmt(p.price)+'<small style="font-size:10px;color:#555;font-weight:400"> /unit</small></span>';
+      html += s ? '' : priceTier('electrical_lighting', p);
     }
-    if(s) html += '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>';
+    if(s) html += (selDeltaHtml('electrical_lighting', p.id) || '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>');
     html += '</div>';
     if(p.url) {
       html += '<button data-url="'+p.url+'" onclick="event.stopPropagation();handleDetailsBtn(this)" '
@@ -1789,8 +1794,8 @@ function renderUnitsPane() {
   var html = '<div class="pane-title">&#128703; Units</div>'
     + '<div class="pane-sub">Select sanitaryware and fixtures</div>'
     + '<div class="divider"></div>'
-    + '<div style="background:#1a1a0e;border:1px solid rgba(212,168,71,0.25);border-radius:6px;padding:10px 14px;margin-bottom:20px;font-size:11px;color:#888;line-height:1.6">'
-      + '&#9432; <b style="color:#d4a847">Prices shown are for the unit only.</b> Installation, plumbing and all accessories are included in the overall project cost.'
+    + '<div class="price-note">'
+      + '&#9432; <b>The price includes:</b> the product, professional installation, plumbing connection and all fittings. <b>£</b> budget · <b>££</b> mid-range · <b>£££</b> premium. Once you pick an item you see exactly what it adds to your estimate.'
     + '</div>' + renderFinishBar();
 
   UNIT_CATS.forEach(function(cat) {
@@ -1839,12 +1844,12 @@ function renderUnitsPane() {
         html += '<div style="flex:1;min-width:0">'
           + '<div style="font-size:13px;font-weight:600;color:'+(s?'#d4a847':'#ccc')+';line-height:1.3">'+finishDot(p.finish)+p.name+'</div>'
           + (p.desc ? '<div style="font-size:10px;color:#555;margin-top:3px;line-height:1.4">'+p.desc+'</div>' : '')
+          + (p.trayIncluded ? '<span class="tray-badge">&#10003; Shower tray included in price</span>' : '')
         + '</div>'
         + '<div style="text-align:right;flex-shrink:0">'
           + (isOther
             ? '<div style="font-size:11px;color:#d4a847">Labour only</div>'
-            : '<div style="font-size:15px;font-weight:700;color:'+(s?'#d4a847':'#fff')+'">'+fmt(p.price)+'</div>')
-          + (s ? '<div style="font-size:9px;color:#d4a847;margin-top:2px">&#10003;</div>' : '')
+            : (s ? selDeltaHtml(cat.id, p.id) : priceTier(cat.id, p)))
         + '</div>';
         if(p.url) html += '<button onclick="event.stopPropagation();try{window.open(\''+p.url+'\',\'_blank\')}catch(e){}" style="background:none;border:1px solid #333;color:#777;padding:5px 8px;font-size:10px;border-radius:4px;cursor:pointer;flex-shrink:0">&#x2197;</button>';
         html += '</div>';
@@ -1876,8 +1881,7 @@ function renderTapChoice(group) {
     html += '<div onclick="event.stopPropagation();handleTapToggle(\''+group+'\',\''+tp.id+'\')" style="display:flex;align-items:center;gap:10px;padding:7px 8px;margin-bottom:4px;border-radius:6px;cursor:pointer;background:'+(ts?'rgba(212,168,71,0.10)':'#141414')+';border:1px solid '+(ts?'rgba(212,168,71,0.5)':'#1e1e1e')+'">'
       + '<div style="width:48px;height:48px;border-radius:5px;overflow:hidden;flex-shrink:0;border:1px solid #2a2a2a;background:#1e1e1e">'+(tp.img?'<img src="'+tp.img+'" class="pimg" style="padding:3px" loading="lazy">':'')+'</div>'
       + '<div style="flex:1;min-width:0;font-size:12px;color:'+(ts?'#d4a847':'#ccc')+';line-height:1.3">'+finishDot(tp.finish)+tp.name+'</div>'
-      + '<div style="font-size:14px;font-weight:700;color:'+(ts?'#d4a847':'#fff')+'">'+fmt(tp.price)+'</div>'
-      + (ts?'<span style="font-size:11px;color:#d4a847">&#10003;</span>':'')
+      + (ts ? selDeltaHtml('units_taps', tp.id) : priceTier('units_taps', tp, taps))
       + '</div>';
   }
   return html + '</div>';
@@ -1942,6 +1946,30 @@ function handleUnitToggle(cat, id) {
 // SUMMARY
 // ══════════════════════════════════════════════════════
 
+
+// ── Customer-facing price display: £/££/£££ tier + "+£X incl. fitting" once selected ──
+function priceTier(cat, p, list) {
+  if(!p || p.isOther || !(p.price>0)) return '';
+  var arr = (list || catalog[cat] || []).filter(function(x){ return !x.isOther && x.price>0; }).map(function(x){ return x.price; }).sort(function(a,b){return a-b;});
+  var n = arr.length, r = 0;
+  for(var i=0;i<n;i++) if(arr[i] < p.price) r++;
+  var t = n<3 ? 2 : (r < n/3 ? 1 : (r < 2*n/3 ? 2 : 3));
+  var lbl = t===1?'Budget':t===2?'Mid-range':'Premium';
+  return '<span class="tier" title="'+lbl+'">'+'£'.repeat(t)+'<i>'+'£'.repeat(3-t)+'</i></span>';
+}
+// What one selected line adds to the headline total (incl. fitting, margin and VAT)
+function lineGross(item) {
+  if(!item) return 0;
+  var cfg = getSettings();
+  var net = (item.price||0)*qOf(item) + (item.labour&&item.area ? item.labour*item.area : (item.install||0)*qOf(item)) + (item.extraFixings||0);
+  return net * (1+cfg.margin/100) * (cfg.vatRegistered ? 1+cfg.vat/100 : 1);
+}
+function selDeltaHtml(cat, id) {
+  var it = sel[cat] && sel[cat][id]; if(!it) return '';
+  if(it.area!==undefined && !(it.area>0) && /^(floor_|wall_)/.test(cat)) return '';
+  return '<span class="delta">+'+fmt(lineGross(it))+'<small>incl. fitting &amp; VAT</small></span>';
+}
+
 // Keep every area-priced item in step with the current room size.
 // Material qty = area + 10% waste; labour = area. No area yet -> qty 0 (nothing priced).
 function areaQty(a){ return a>0 ? Math.ceil(Math.round(a*1.1*10000)/100)/100 : 0; }
@@ -1967,7 +1995,7 @@ function syncAreaQuantities() {
 function areaCostLine(cat, p) {
   var it = sel[cat] && sel[cat][p.id]; if(!it) return '';
   if(!(it.area>0)) return '<div style="font-size:10px;color:#e07b5a;margin-top:6px">&#9888; '+(cat.indexOf('wall_')===0?'Enter room size and choose coverage area':'Enter room size in Preparations')+' to price this</div>';
-  return '<div style="font-size:10px;color:#888;margin-top:6px;line-height:1.5">Priced for <b style="color:#d4a847">'+it.area.toFixed(2)+' m\xb2</b> ('+it.qty.toFixed(2)+' m\xb2 incl. 10% waste) \u2014 see total at top</div>';
+  return '<div style="font-size:11px;color:#999;margin-top:6px;line-height:1.5">Priced for your <b style="color:#d4a847">'+it.area.toFixed(2)+' m\xb2</b> (incl. 10% extra for cuts &amp; waste)</div>';
 }
 
 function recalc() {
@@ -2002,7 +2030,7 @@ function recalc() {
 
   var topEl = document.getElementById('topTotal');
   var cpEl  = document.getElementById('cpGrand');
-  if(topEl) topEl.textContent = fmt(subtotal);
+  if(topEl) topEl.textContent = fmt(gross);
   if(cpEl)  cpEl.textContent  = fmt(subtotal);
 
   // Cost panel breakdown
@@ -2695,16 +2723,16 @@ var catalog = {
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
   units_enclosure:[
-    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:129.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:199.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:99.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black'},
-    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:269.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass'},
-    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:389.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
-    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome'},
+    {id:'ue1',name:'Newark 800 x 800mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:249.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-800-x-800mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse8t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue2',name:'Newark 1200 x 800mm Sliding Door Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:339.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray',img:'https://images.victorianplumbing.co.uk/products/newark-1200-x-800mm-sliding-door-enclosure-with-shower-tray/mainimages/v128sde_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue3',name:'Newark 900 x 900mm Quadrant Shower Enclosure + Pearlstone Tray',brand:'Newark',unit:'pcs',price:259.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray',img:'https://images.victorianplumbing.co.uk/products/newark-900-x-900mm-quadrant-shower-enclosure-with-pearlstone-tray/mainimages/vqse9t_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue4',name:'Nova 8mm Wet Room Shower Screen',brand:'Nova',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/stratos-1850mm-wet-room-screen',img:'https://images.victorianplumbing.co.uk/products/stratos-1850mm-wet-room-screen/mainimages/novawetrooml.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue5',name:'Arezzo 1950mm Brushed Brass Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:329.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-brushed-brass-profile-wetroom-screen-square-support-arm/mainimages/bbwsnl.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue6',name:'Newark Quadrant Shower Enclosure (Easy Fit)',brand:'Newark',unit:'pcs',price:399.95,install:400,url:'https://www.victorianplumbing.co.uk/newark-quadrant-shower-enclosure-various-sizes',img:'https://images.victorianplumbing.co.uk/products/newark-quadrant-shower-enclosure-various-sizes/mainimages/vqse_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue7',name:'Arezzo 1950mm Matt Black Profile Wetroom Screen',brand:'Arezzo',unit:'pcs',price:299.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-1950mm-matt-black-wetroom-screen-square-support-arm/mainimages/blkws_l4.png',desc:'Victorian Plumbing',finish:'black',trayIncluded:true},
+    {id:'ue8',name:'Arezzo Square Brushed Brass Frameless 10mm Wetroom Screen with Wall Mounted Arm',brand:'Arezzo',unit:'pcs',price:469.95,install:400,url:'https://www.victorianplumbing.co.uk/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm',img:'https://images.victorianplumbing.co.uk/products/arezzo-square-brushed-brass-frameless-10mm-wetroom-screen-with-wall-arm/mainimages/gt2x24whi_dt5.jpg',desc:'Victorian Plumbing',finish:'brass',trayIncluded:true},
+    {id:'ue9',name:'Toreno 8mm Rectangular Sliding Door Shower Enclosure - Easy Fit',brand:'Toreno',unit:'pcs',price:589.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit',img:'https://images.victorianplumbing.co.uk/products/modena-8mm-rectangular-sliding-door-shower-enclosure-easy-fit/mainimages/modsdsp_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
+    {id:'ue10',name:'Toreno 8mm Quadrant Shower Enclosure',brand:'Toreno',unit:'pcs',price:499.95,install:400,url:'https://www.victorianplumbing.co.uk/modena-quadrant-8mm-easy-fit-shower-enclosure',img:'https://images.victorianplumbing.co.uk/products/modena-quadrant-8mm-easy-fit-shower-enclosure/mainimages/modq_l.jpg',desc:'Victorian Plumbing',finish:'chrome',trayIncluded:true},
     {id:'ue_other',name:'OTHER — Supplied by Customer',brand:'',unit:'pcs',price:0,install:400,
      img:'',url:'',desc:'Labour & accessories only · Price on assessment',isOther:true},
   ],
