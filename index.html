@@ -401,9 +401,9 @@ input::placeholder, textarea::placeholder { color: #555; }
 
       <div class="sec-title">Room Dimensions</div>
       <div class="grid3">
-        <div class="field"><label>Length (m)</label><input id="dLen" type="number" step="0.01" min="0" oninput="calcDims()"></div>
-        <div class="field"><label>Width (m)</label><input id="dWid" type="number" step="0.01" min="0" oninput="calcDims()"></div>
-        <div class="field"><label>Ceiling Height (m)</label><input id="dHei" type="number" step="0.01" min="0" value="2.6" oninput="calcDims()"></div>
+        <div class="field"><label>Length (m)</label><input id="dLen" type="number" step="0.01" min="0" value="2" oninput="calcDims()"></div>
+        <div class="field"><label>Width (m)</label><input id="dWid" type="number" step="0.01" min="0" value="2" oninput="calcDims()"></div>
+        <div class="field"><label>Ceiling Height (m)</label><input id="dHei" type="number" step="0.01" min="0" value="2.4" oninput="calcDims()"></div>
       </div>
       <div class="stat-row" id="dimStats" style="display:none;grid-template-columns:1fr 1fr;">
         <div class="stat-box"><div class="sl">Floor Area</div><div class="sv" id="sFloor">—</div></div>
@@ -1106,6 +1106,7 @@ function initCalc() {
   calcInited = true;
   updateRemovalDisplay();
   renderPrepCards();
+  calcDims();
   // render product panes 1-6 only (preparations has fixed removal card)
   // panes 1-6 all rendered fresh in goStep // panes 1-4 rendered fresh in goStep
   recalc();
@@ -1176,7 +1177,7 @@ function calcDims() {
 function getDims() {
   var l=parseFloat(document.getElementById('dLen').value)||0;
   var w=parseFloat(document.getElementById('dWid').value)||0;
-  var h=parseFloat(document.getElementById('dHei').value)||2.6;
+  var h=parseFloat(document.getElementById('dHei').value)||2.4;
   return {l:l,w:w,h:h,floor:l*w,walls:2*(l+w)*h,vol:l*w*h};
 }
 function updateAreaHints() {
@@ -4339,8 +4340,8 @@ var STYLE_PACKS = [
 ];
 var styleThumbs = {}, styleThumbSig = '', styleThumbTimer = null;
 
-// Spotlights in every style: 2 for each started 2 m² of floor, never fewer than 4
-function styleSpotQty() { var a = getDims().floor; return Math.max(4, 2*Math.ceil((a||0)/2 - 1e-9)); }
+// Spotlights in every style: 2 for each started 2 m² of floor
+function styleSpotQty() { var a = getDims().floor; return a > 0 ? 2*Math.ceil(a/2 - 1e-9) : 4; }
 
 function findStyle(id){ for(var i=0;i<STYLE_PACKS.length;i++) if(STYLE_PACKS[i].id===id) return STYLE_PACKS[i]; return null; }
 
