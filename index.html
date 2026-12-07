@@ -230,6 +230,15 @@ input::placeholder, textarea::placeholder { color: #555; }
 .style-btn { background:#d4a847; color:#111; border:none; font-weight:700; font-size:12px; padding:8px 12px; border-radius:6px; cursor:pointer; white-space:nowrap; }
 .style-card.on .style-btn { background:#2b2414; color:#d4a847; border:1px solid #d4a847; }
 @media (max-width: 640px) { .viz3d-body { height:auto; } .viz3d-body canvas { height:250px; } .viz3d.tall .viz3d-body canvas { height:min(65vh,560px); } .viz3d-tags { position:static; padding:8px 10px 0; } .viz3d-title span { display:none; } }
+/* Desktop: options on the left, 3D preview pinned on the right */
+@media (min-width: 1100px) {
+  #mainContent { max-width: 1480px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 46%); column-gap: 28px; align-items: start; }
+  #mainContent > * { grid-column: 1; }
+  #mainContent > #viz3d { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 70px; margin-bottom: 0; }
+  #viz3d .viz3d-body, #viz3d.tall .viz3d-body { height: calc(100vh - 230px); min-height: 380px; }
+  #viz3d .viz3d-btns .v3-tall { display: none; }
+  #mainContent:has(> #viz3d.closed) { grid-template-columns: minmax(0, 1fr) 260px; }
+}
 
 @media (max-width: 640px) {
   .grid2, .grid3 { grid-template-columns: 1fr; }
@@ -376,7 +385,7 @@ input::placeholder, textarea::placeholder { color: #555; }
         <div class="viz3d-btns">
           <button onclick="v3TogglePhoto()" id="viz3dPhoto" title="Switch between tiles from the product photos and drawn tiles">Photo tiles</button>
           <button onclick="v3ResetView()" title="Reset view">&#10227; Reset</button>
-          <button onclick="v3ToggleTall()" title="Bigger / smaller">&#10530;</button>
+          <button class="v3-tall" onclick="v3ToggleTall()" title="Bigger / smaller">&#10530;</button>
           <button onclick="v3ToggleOpen()" id="viz3dToggle">Hide</button>
         </div>
       </div>
@@ -4370,7 +4379,7 @@ function renderStylePacks() {
   var box = document.getElementById('stylePacks'); if(!box) return;
   var d = getDims(), hasRoom = d.floor > 0;
   var h = '<div class="sec-title" style="margin-top:22px">Start from a ready-made style <span style="color:#666;text-transform:none;letter-spacing:0">(optional)</span></div>'
-    + '<div class="price-note" style="margin-bottom:14px">&#10024; <b>Pick a style and we price the complete bathroom for your room</b> - tiles, sanitaryware, brassware, mirror, strip-out and fitting. The 3D preview above shows it straight away, and you can still swap any item in the next steps.</div>'
+    + '<div class="price-note" style="margin-bottom:14px">&#10024; <b>Pick a style and we price the complete bathroom for your room</b> - tiles, sanitaryware, brassware, mirror, strip-out and fitting. The 3D preview shows it straight away, and you can still swap any item in the next steps.</div>'
     + '<div class="style-grid">';
   STYLE_PACKS.forEach(function(st){
     var on = activeStyle===st.id, price = hasRoom ? stylePrice(st) : 0, img = styleThumbs[st.id];
@@ -4421,7 +4430,7 @@ function applyStyle(id) {
   var d = getDims();
   showToast(d.floor>0 ? 'Style "'+st.name+'" applied - '+fmt(recalc().gross)+'. Swap any item in the next steps.' : 'Style "'+st.name+'" applied. Enter your room size to see the price.');
   if(!V3.open) v3ToggleOpen();
-  var vz = document.getElementById('viz3d'); if(vz && vz.scrollIntoView) vz.scrollIntoView({behavior:'smooth', block:'start'});
+  var vz = document.getElementById('viz3d'); if(vz && vz.scrollIntoView && window.innerWidth < 1100) vz.scrollIntoView({behavior:'smooth', block:'start'});
 }
 </script>
 </body>
