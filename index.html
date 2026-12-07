@@ -230,6 +230,24 @@ input::placeholder, textarea::placeholder { color: #555; }
 .style-btn { background:#d4a847; color:#111; border:none; font-weight:700; font-size:12px; padding:8px 12px; border-radius:6px; cursor:pointer; white-space:nowrap; }
 .style-card.on .style-btn { background:#2b2414; color:#d4a847; border:1px solid #d4a847; }
 @media (max-width: 640px) { .viz3d-body { height:auto; } .viz3d-body canvas { height:250px; } .viz3d.tall .viz3d-body canvas { height:min(65vh,560px); } .viz3d-tags { position:static; padding:8px 10px 0; } .viz3d-title span { display:none; } }
+/* Room plan (walls A–D) */
+.plan-wrap { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; background:#161616; border:1px solid #252525; border-radius:10px; padding:14px; }
+.plan-box { flex:0 1 300px; min-width:220px; }
+.plan { width:100%; height:auto; display:block; }
+.plan-cap { font-size:10px; color:#555; text-align:center; margin-top:4px; }
+.plan-side { flex:1 1 240px; min-width:220px; display:flex; flex-direction:column; gap:8px; }
+.plan-label { font-size:10px; color:#888; text-transform:uppercase; letter-spacing:.08em; }
+.plan-select { background:#111; border:1px solid #333; color:#ddd; padding:9px 10px; border-radius:6px; font-size:12px; width:100%; }
+.plan-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.plan-chip { background:#1a1a1a; border:1px solid #333; color:#aaa; font-size:11px; padding:6px 11px; border-radius:16px; }
+.plan-chip.on { border-color:#d4a847; color:#d4a847; background:rgba(212,168,71,0.12); }
+.plan-info { font-size:11px; color:#888; line-height:1.55; }
+.plan-info b { color:#d4a847; }
+.plan-info.warn { color:#e8c675; }
+.plan-choice { margin:6px 0 4px 24px; padding:10px 12px; border-left:2px solid #d4a847; background:#16140e; border-radius:0 8px 8px 0; cursor:default; }
+.plan-choice-t { font-size:10px; color:#d4a847; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:8px; }
+.plan-choice-t span { text-transform:none; letter-spacing:0; color:#777; margin-left:6px; }
+
 /* Desktop: options on the left, 3D preview pinned on the right */
 @media (min-width: 1100px) {
   #mainContent { max-width: 1480px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 46%); column-gap: 28px; align-items: start; }
@@ -1432,7 +1450,10 @@ function selectFloorProduct(cat, id, deselect) {
 // ══════════════════════════════════════════════════════
 // WALLS
 // ══════════════════════════════════════════════════════
-function getWallArea() {
+// Tiled wall area for the main tile (coverage choice minus accent walls) and in total
+function getMainWallArea() { return getWallBaseArea() * (1 - accentLenFrac()); }
+function getWallArea() { var d = getDims(); return Math.min(d.walls, getMainWallArea() + accentArea()); }
+function getWallBaseArea() {
   var d = getDims();
   if(!d.l || !d.w || !d.h) return 0;
   if(wallScope === 'all')  return d.walls;
@@ -1500,6 +1521,7 @@ function renderWallPane() {
         + '<div id="wallTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), adhesive, grout and professional tiling.</div>'
         + '<div id="wallPanelsNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> panels (+10% waste), trims, adhesive, finishing accessories and professional fitting.</div>'
         + '<div class="prod-grid" id="grid_wall_active"></div>'
+        + '<div id="accentSection"></div>'
       + '</div>'
     + '</div>';
 
@@ -1751,7 +1773,7 @@ function setWallScope(scope, silent) {
   // Update selected product qty with wastage
   if(wallCategory) {
     var cat = 'wall_'+wallCategory;
-    var items = Object.values(sel[cat]||{});
+    var items = Object.values(sel[cat]||{}).filter(function(i){ return !i.accent; });
     if(items.length > 0) {
       var wa = area||0;
       sel[cat][items[0].id].qty  = wa>0 ? Math.ceil(wa*1.1*100)/100 : 1;
@@ -1928,6 +1950,7 @@ function renderUnitsPane() {
         html += '</div>';
         // Tap choice shown right under the selected bath / basin
         if(s && (cat.id==='units_bath'||cat.id==='units_basin')) html += renderTapChoice(cat.id==='units_bath'?'bath':'basin');
+        if(s && planFixKey(cat.id)) html += renderWallChoice(cat.id);
       }
 
       html += '</div>';
@@ -1935,7 +1958,8 @@ function renderUnitsPane() {
     html += '</div>';
   });
 
-  pane.innerHTML = html;
+  pane.innerHTML = html + '<div id="placeSection"></div>';
+  renderPlanSections();
 }
 
 
@@ -2052,9 +2076,10 @@ function syncAreaQuantities() {
   ['floor_tiles','floor_lvt'].forEach(function(c){
     Object.values(sel[c]||{}).forEach(function(it){ it.area=d.floor; it.qty=areaQty(d.floor); });
   });
-  var wa = (typeof getWallArea==='function') ? getWallArea() : 0;
+  syncAccent();
+  var wa = getMainWallArea(), aa = accentArea();
   ['wall_tiles','wall_panels'].forEach(function(c){
-    Object.values(sel[c]||{}).forEach(function(it){ it.area=wa; it.qty=areaQty(wa); });
+    Object.values(sel[c]||{}).forEach(function(it){ var a = it.accent ? aa : wa; it.area=a; it.qty=areaQty(a); });
   });
   Object.values(sel['ceiling']||{}).forEach(function(it){ it.area=d.floor; it.qty=d.floor; });
   Object.values(sel['electrical_heating']||{}).forEach(function(it){ it.area=d.floor; it.qty=d.floor; });
@@ -2134,6 +2159,7 @@ function recalc() {
   var cpBreak = document.getElementById('cpBreakdown');
   if(cpBreak) cpBreak.innerHTML = bhtml;
   if(typeof v3Schedule === 'function') v3Schedule();
+  if(typeof renderPlanSections === 'function') renderPlanSections();
 
   return {net:net, withMargin:withMargin, prepWithMargin:prepWithMargin,
           subtotal:subtotal, vatAmount:vatAmount, gross:gross,
@@ -2343,6 +2369,7 @@ function buildSummary() {
       + '<span style="font-size:12px;color:#888">Floor: <b style="color:#fff">'+d.floor.toFixed(2)+' m²</b></span>'
       + '<span style="font-size:12px;color:#888">Walls: <b style="color:#fff">'+d.walls.toFixed(2)+' m²</b></span>'
       + '<span style="font-size:12px;color:#888">Height: <b style="color:#fff">'+d.h+' m</b></span>'
+      + (planSummaryText() ? '<span style="font-size:12px;color:#888">Layout: <b style="color:#fff">'+planSummaryText()+'</b></span>' : '')
     + '</div>';
   }
 
@@ -3357,6 +3384,148 @@ function handleImgUpload(event,cat,id){
 }
 
 // ══════════════════════════════════════════════════════
+// ROOM PLAN — walls A–D: accent walls and where each fixture goes
+// A = back wall (top of the plan), B = right, C = front, D = left
+// ══════════════════════════════════════════════════════
+var PLAN_KEY = { A:'back', B:'right', C:'front', D:'left' };
+var PLAN_LETTER = { back:'A', right:'B', front:'C', left:'D' };
+var roomPlan = { accentTile:'', accentWalls:{}, fixWall:{ bath:'', enclosure:'', basin:'', toilet:'' } };
+
+function planWallLen(k) { var d = getDims(); return (k==='A'||k==='C') ? d.l : d.w; }
+function accentLetters() { return ['A','B','C','D'].filter(function(k){ return roomPlan.accentWalls[k]; }); }
+function accentActive() { return !!(roomPlan.accentTile && accentLetters().length && findProd('wall_tiles', roomPlan.accentTile)); }
+function accentArea() { // accent walls are tiled full height
+  if(!accentActive()) return 0; var d = getDims(); if(!d.l || !d.w) return 0;
+  return accentLetters().reduce(function(a,k){ return a + planWallLen(k)*d.h; }, 0);
+}
+function accentLenFrac() { // share of the room perimeter taken by accent walls
+  if(!accentActive()) return 0; var d = getDims(), per = 2*(d.l+d.w); if(!per) return 0;
+  return Math.min(1, accentLetters().reduce(function(a,k){ return a + planWallLen(k); }, 0) / per);
+}
+function syncAccent() {
+  if(!sel['wall_tiles']) sel['wall_tiles'] = {};
+  if(!accentActive()) { delete sel['wall_tiles']['accent']; return; }
+  var p = findProd('wall_tiles', roomPlan.accentTile), L = accentLetters();
+  var old = sel['wall_tiles']['accent'];
+  if(old && old.pid === p.id) { old.name = p.name+' — accent wall'+(L.length>1?'s ':' ')+L.join(', '); return; }
+  delete sel['wall_tiles']['accent'];
+  sel['wall_tiles']['accent'] = {id:'accent', pid:p.id, name:p.name+' — accent wall'+(L.length>1?'s ':' ')+L.join(', '), brand:p.brand||'', unit:'m²', price:p.price, labour:p.labour||65, qty:0, area:0, isOther:false, accent:true, extraFixings:0};
+}
+function setAccentTile(id) {
+  roomPlan.accentTile = id;
+  if(id && !accentLetters().length) roomPlan.accentWalls = { A:true };
+  recalc();
+}
+function toggleAccentWall(k) { roomPlan.accentWalls[k] = !roomPlan.accentWalls[k]; recalc(); }
+
+function planFixKey(catId) {
+  if(catId==='units_bath') return 'bath';
+  if(catId==='units_enclosure') return 'enclosure';
+  if(catId==='units_basin') return 'basin';
+  if(catId==='units_toilet') return 'toilet';
+  if(catId==='units_shower' && !Object.keys(sel['units_enclosure']||{}).length && !Object.keys(sel['units_bath']||{}).length) return 'enclosure';
+  return '';
+}
+function setFixWall(key, k) { roomPlan.fixWall[key] = (roomPlan.fixWall[key]===k ? '' : k); recalc(); }
+function planChips(cur, onclickFn, allowAuto) {
+  var h = '<div class="plan-chips">';
+  if(allowAuto) h += '<button class="plan-chip'+(!cur?' on':'')+'" onclick="event.stopPropagation();'+onclickFn+'(\'\')">Auto</button>';
+  ['A','B','C','D'].forEach(function(k){ var on = (typeof cur==='object') ? !!cur[k] : cur===k;
+    h += '<button class="plan-chip'+(on?' on':'')+'" onclick="event.stopPropagation();'+onclickFn+'(\''+k+'\')">Wall '+k+'</button>'; });
+  return h + '</div>';
+}
+function renderWallChoice(catId) {
+  var key = planFixKey(catId), cur = roomPlan.fixWall[key] || '';
+  return '<div class="plan-choice" onclick="event.stopPropagation()"><div class="plan-choice-t">&#9635; Which wall? <span>See the plan below. Auto picks a free spot.</span></div>'
+    + planChips(cur, 'setFixWall_'+key, true) + '</div>';
+}
+function setFixWall_bath(k){ roomPlan.fixWall.bath = k; renderUnitsPane(); recalc(); }
+function setFixWall_enclosure(k){ roomPlan.fixWall.enclosure = k; renderUnitsPane(); recalc(); }
+function setFixWall_basin(k){ roomPlan.fixWall.basin = k; renderUnitsPane(); recalc(); }
+function setFixWall_toilet(k){ roomPlan.fixWall.toilet = k; renderUnitsPane(); recalc(); }
+
+// Top-down plan drawn from the same layout the 3D preview uses
+function planSvg(mode) {
+  if(typeof v3Layout !== 'function') return '';
+  var st = v3StateFromSel(), lay = v3Layout(st), L = st.L, W = st.W;
+  var sc = 230 / Math.max(L, W), m = 40, w = L*sc + m*2, h = W*sc + m*2;
+  var X = function(x){ return (m + x*sc).toFixed(1); }, Y = function(z){ return (m + z*sc).toFixed(1); };
+  var g = '<svg class="plan" viewBox="0 0 '+w.toFixed(0)+' '+h.toFixed(0)+'" xmlns="http://www.w3.org/2000/svg">';
+  g += '<rect x="'+X(0)+'" y="'+Y(0)+'" width="'+(L*sc).toFixed(1)+'" height="'+(W*sc).toFixed(1)+'" fill="#1d1d1d"/>';
+  // fixtures
+  var NAMES = { bath:'Bath', enclosure:'Shower', basin:'Basin', toilet:'WC' };
+  lay.items.forEach(function(it){
+    if(!NAMES[it.kind]) return;
+    var wl = lay.walls[it.pl.wall], nx = Math.round(Math.sin(wl.rot)), nz = Math.round(Math.cos(wl.rot));
+    var ax = wl.o[0]+wl.u[0]*it.pl.s0, az = wl.o[1]+wl.u[1]*it.pl.s0, bx = ax+wl.u[0]*it.pl.w, bz = az+wl.u[1]*it.pl.w;
+    var xs = [ax,bx,ax+nx*it.pl.d,bx+nx*it.pl.d], zs = [az,bz,az+nz*it.pl.d,bz+nz*it.pl.d];
+    var x0 = Math.min.apply(0,xs), x1 = Math.max.apply(0,xs), z0 = Math.min.apply(0,zs), z1 = Math.max.apply(0,zs);
+    var nm = it.kind==='enclosure' && it.p && it.p._type==='open' ? 'Shower' : NAMES[it.kind];
+    g += '<rect x="'+X(x0+0.02)+'" y="'+Y(z0+0.02)+'" width="'+((x1-x0-0.04)*sc).toFixed(1)+'" height="'+((z1-z0-0.04)*sc).toFixed(1)+'" rx="3" fill="rgba(212,168,71,0.14)" stroke="#8a7232" stroke-width="1"/>';
+    g += '<text x="'+X((x0+x1)/2)+'" y="'+Y((z0+z1)/2)+'" fill="#e8d5a3" font-size="11" font-weight="600" text-anchor="middle" dominant-baseline="middle">'+nm+'</text>';
+  });
+  // walls
+  var segs = { A:[0,0,L,0], B:[L,0,L,W], C:[L,W,0,W], D:[0,W,0,0] };
+  var lab = { A:[L/2,-0.5,'0'], B:[L+0.5,W/2], C:[L/2,W+0.5], D:[-0.5,W/2] };
+  var d = getDims();
+  ['A','B','C','D'].forEach(function(k){
+    var sgm = segs[k], acc = mode==='accent' && accentActive() && roomPlan.accentWalls[k];
+    var click = mode==='accent' ? ' onclick="toggleAccentWall(\''+k+'\')" style="cursor:pointer"' : '';
+    g += '<line x1="'+X(sgm[0])+'" y1="'+Y(sgm[1])+'" x2="'+X(sgm[2])+'" y2="'+Y(sgm[3])+'" stroke="'+(acc?'#d4a847':'#5a5a5a')+'" stroke-width="'+(acc?7:5)+'" stroke-linecap="square"/>';
+    if(click) g += '<line x1="'+X(sgm[0])+'" y1="'+Y(sgm[1])+'" x2="'+X(sgm[2])+'" y2="'+Y(sgm[3])+'" stroke="transparent" stroke-width="22"'+click+'/>';
+    var lx = m + (lab[k][0])*sc, ly = m + (lab[k][1])*sc;
+    if(k==='A') ly = m - 17; if(k==='C') ly = m + W*sc + 17; if(k==='B') lx = m + L*sc + 17; if(k==='D') lx = m - 17;
+    g += '<g'+click+'><circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="11" fill="'+(acc?'#d4a847':'#111')+'" stroke="#d4a847" stroke-width="1.5"/>'
+      + '<text x="'+lx.toFixed(1)+'" y="'+(ly+0.5).toFixed(1)+'" fill="'+(acc?'#111':'#d4a847')+'" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="middle">'+k+'</text></g>';
+    var len = (k==='A'||k==='C') ? L : W;
+    var tx = (k==='A'||k==='C') ? m + L*sc*0.5 + 30 : lx, ty = (k==='A'||k==='C') ? ly : m + W*sc*0.5 + 24;
+    if(k==='A'||k==='C') { tx = m + L*sc*0.5 + 34; }
+    g += '<text x="'+tx.toFixed(1)+'" y="'+(ty+0.5).toFixed(1)+'" fill="#777" font-size="9" text-anchor="middle" dominant-baseline="middle">'+len.toFixed(2)+' m</text>';
+  });
+  return g + '</svg>';
+}
+// e.g. "Bath on wall A, Shower on wall B · accent walls A, D" (walls as on the plan)
+function planSummaryText() {
+  if(typeof v3Layout !== 'function') return '';
+  var lay = v3Layout(v3StateFromSel()), N = { bath:'Bath', enclosure:'Shower', basin:'Basin', toilet:'WC' }, parts = [];
+  lay.items.forEach(function(it){ if(N[it.kind]) parts.push(N[it.kind]+' on wall '+PLAN_LETTER[it.pl.wall]); });
+  var t = parts.join(', ');
+  if(accentActive()) t += (t ? ' · ' : '') + 'accent wall'+(accentLetters().length>1?'s ':' ')+accentLetters().join(', ');
+  return t;
+}
+function renderPlanSections() {
+  renderAccentSection();
+  renderPlacementSection();
+}
+function renderAccentSection() {
+  var box = document.getElementById('accentSection'); if(!box) return;
+  var mains = Object.values(sel['wall_tiles']||{}).concat(Object.values(sel['wall_panels']||{})).filter(function(i){ return !i.accent; });
+  if(!mains.length) { box.innerHTML = ''; return; }
+  var main = mains[0], opts = (catalog['wall_tiles']||[]).filter(function(p){ return !p.isOther && p.id!==main.id; });
+  var on = accentActive(), it = sel['wall_tiles'] && sel['wall_tiles']['accent'];
+  var h = '<div class="sec-title" style="margin-top:24px">Accent wall <span style="color:#666;text-transform:none;letter-spacing:0">(optional)</span></div>'
+    + '<div class="plan-wrap"><div class="plan-box">'+planSvg('accent')+'<div class="plan-cap">Tap a wall on the plan or use the buttons</div></div><div class="plan-side">'
+    + '<div class="plan-label">Accent tile</div><select class="plan-select" onchange="setAccentTile(this.value)"><option value="">No accent wall</option>';
+  opts.forEach(function(p){ h += '<option value="'+p.id+'"'+(roomPlan.accentTile===p.id?' selected':'')+'>'+p.name+'</option>'; });
+  h += '</select><div class="plan-label">Accent walls</div>' + planChips(roomPlan.accentWalls, 'toggleAccentWall', false);
+  if(on && it) h += '<div class="plan-info">Accent walls are tiled full height: <b>'+it.area.toFixed(2)+' m&sup2;</b> &middot; <b>+'+fmt(lineGross(it))+'</b> incl. fitting &amp; VAT. Your main '+(wallCategory==='panels'?'panels cover':'tile covers')+' the rest of the chosen area ('+getMainWallArea().toFixed(2)+' m&sup2;).</div>';
+  else if(roomPlan.accentTile) h += '<div class="plan-info">Pick at least one wall for the accent tile.</div>';
+  else h += '<div class="plan-info">Choose a second tile for one or more walls, for example behind the bath or the vanity. It shows in the 3D preview straight away.</div>';
+  box.innerHTML = h + '</div></div>';
+}
+function renderPlacementSection() {
+  var box = document.getElementById('placeSection'); if(!box) return;
+  var any = ['units_bath','units_enclosure','units_basin','units_toilet','units_shower'].some(function(c){ return Object.keys(sel[c]||{}).length; });
+  if(!any) { box.innerHTML = ''; return; }
+  var mv = (typeof v3Layout==='function') ? v3Layout(v3StateFromSel()).moved : [];
+  var h = '<div class="sec-title" style="margin-top:24px">Room layout</div>'
+    + '<div class="plan-wrap"><div class="plan-box">'+planSvg('place')+'</div><div class="plan-side">'
+    + '<div class="plan-info">Walls are marked <b>A</b>, <b>B</b>, <b>C</b> and <b>D</b>, the same as in the 3D preview. Choose a wall under each selected item above, or leave it on <b>Auto</b>. Items are always placed so they don\'t overlap.</div>';
+  if(mv.length) h += '<div class="plan-info warn">No room on the chosen wall for: <b>'+mv.join(', ')+'</b>. It was placed on the nearest free wall instead.</div>';
+  box.innerHTML = h + '</div></div>';
+}
+
+// ══════════════════════════════════════════════════════
 // 3D BATHROOM PREVIEW — three.js (loaded on demand from jsDelivr)
 // Builds the room from the entered dimensions and the selected products:
 // procedural tile textures (pattern, colour and tile size read from the product name),
@@ -3692,8 +3861,13 @@ function v3RoomDims() {
   return { L: ex?2.5:v3Clamp(d.l,1,8), W: ex?2.0:v3Clamp(d.w,1,8), H: v3Clamp(d.h||2.4,2,3.5), example:ex };
 }
 function v3StateFromSel() {
-  function first(c){ var o=sel[c]||{}; var k=Object.keys(o)[0]; return k ? (findProd(c,k) || o[k]) : null; }
+  function first(c){ var o=sel[c]||{}; var k=Object.keys(o).filter(function(x){ return x!=='accent'; })[0]; return k ? (findProd(c,k) || o[k]) : null; }
   var st = v3RoomDims();
+  var acc = sel['wall_tiles'] && sel['wall_tiles']['accent'];
+  st.accent = acc ? { p: findProd('wall_tiles', acc.pid), walls: {} } : null;
+  if(st.accent) accentLetters().forEach(function(k){ st.accent.walls[PLAN_KEY[k]] = true; });
+  st.fixWall = {}; Object.keys(roomPlan.fixWall).forEach(function(k){ if(roomPlan.fixWall[k]) st.fixWall[k] = PLAN_KEY[roomPlan.fixWall[k]]; });
+  st.letters = true;
   st.floor = first('floor_tiles'); st.floorKind = 'floor_tiles';
   if(!st.floor) { st.floor = first('floor_lvt'); st.floorKind = 'floor_lvt'; }
   st.wall = first('wall_tiles'); st.wallKind = 'wall_tiles';
@@ -3727,7 +3901,7 @@ function v3StateFromStyle(sp) {
 }
 function v3Sig(st) {
   function id(p){ return p ? p.id+':'+(p.name||'').length : '-'; }
-  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish].join('|');
+  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish, st.accent&&st.accent.p ? st.accent.p.id+JSON.stringify(st.accent.walls) : '', JSON.stringify(st.fixWall||{})].join('|');
 }
 
 // ── Materials ──
@@ -4010,11 +4184,22 @@ function v3Layout(st) {
     if(pl.corner==='start') { var a=startAdj[pl.wall]; wet[a].push([walls[a].len-pl.d, walls[a].len]); }
     if(pl.corner==='end') { var b=endAdj[pl.wall]; wet[b].push([0, pl.d]); }
   }
-  var out = { walls:walls, wet:wet, items:[], skipped:[] };
+  var out = { walls:walls, wet:wet, items:[], skipped:[], moved:[] };
+  var fw = st.fixWall || {};
+  var ORDER = { start:[['start'],['end'],['auto']], end:[['end'],['start'],['auto']], auto:[['auto'],['start'],['end']] };
+  // Client's chosen wall first (any size variant), then the automatic order
+  function placePref(key, label, variants, prefs, first) {
+    if(fw[key]) {
+      var pp = ORDER[first].map(function(a){ return [fw[key], a[0]]; });
+      var r = place(variants, pp); if(r) return r;
+      var r2 = place(variants, prefs); if(r2) out.moved.push(label); return r2;
+    }
+    return place(variants, prefs);
+  }
   if(st.bath) {
     var bn = (st.bath.name||'').toLowerCase(), free_ = /freestanding/.test(bn);
     var lens = [1.7,1.6,1.5,1.4], bis = lens.map(function(l){ return { w: l + (free_?0.3:0), d: 0.75 + (free_?0.15:0) }; });
-    var pb = place(bis, [['back','start'],['left','end'],['right','start'],['back','end'],['left','start'],['right','end'],['front','start'],['front','end']]);
+    var pb = placePref('bath', 'bath', bis, [['back','start'],['left','end'],['right','start'],['back','end'],['left','start'],['right','end'],['front','start'],['front','end']], 'start');
     var len = pb ? lens[pb.variant] : 0;
     if(!pb) out.skipped.push('bath');
     if(pb) { out.items.push({kind:'bath', p:Object.assign({}, st.bath, {_len:len}), pl:pb, off: free_ ? [0.18,0.12] : [0,0]}); markWet(pb); }
@@ -4027,7 +4212,7 @@ function v3Layout(st) {
     else if(/quadrant/.test(en)) { ep._type='quadrant'; ep._w = sz ? sz[0] : 0.9; ep._d = ep._w; }
     else { ep._type='rect'; ep._w = sz ? Math.max(sz[0],sz[1]) : 1.2; ep._d = sz ? Math.min(sz[0],sz[1]) : 0.8; }
     var ei = { w:ep._w, d:ep._d };
-    var pe = place(ei, [['back','end'],['back','start'],['right','start'],['left','end'],['right','end'],['left','start'],['front','start'],['front','end']]);
+    var pe = placePref('enclosure', 'shower', [ei], [['back','end'],['back','start'],['right','start'],['left','end'],['right','end'],['left','start'],['front','start'],['front','end']], 'end');
     if(pe) { out.items.push({kind:'enclosure', p:ep, pl:pe, shower:st.shower}); markWet(pe); }
     else if(st.enclosure) out.skipped.push('shower enclosure');
   }
@@ -4038,11 +4223,11 @@ function v3Layout(st) {
     if(/counter top basin/.test(bnn) && !/unit|vanity/.test(bnn)) bw = 0.7;
     bw = Math.min(Math.max(bw, 0.4), 1.0);
     var bp = Object.assign({}, st.basin, {_w:bw});
-    var pbs = place({w:bw, d:0.47}, [['right','auto'],['left','auto'],['back','auto'],['front','auto']]);
+    var pbs = placePref('basin', 'basin', [{w:bw, d:0.47}], [['right','auto'],['left','auto'],['back','auto'],['front','auto']], 'auto');
     if(pbs) out.items.push({kind:'basin', p:bp, pl:pbs}); else out.skipped.push('basin');
   }
   if(st.toilet) {
-    var pt = place([{w:0.8, d:0.7},{w:0.62, d:0.7}], [['right','auto'],['left','auto'],['back','auto'],['front','auto'],['right','end'],['left','start'],['back','start'],['back','end']]);
+    var pt = placePref('toilet', 'toilet', [{w:0.8, d:0.7},{w:0.62, d:0.7}], [['right','auto'],['left','auto'],['back','auto'],['front','auto'],['right','end'],['left','start'],['back','start'],['back','end']], 'auto');
     if(pt) out.items.push({kind:'toilet', p:Object.assign({}, st.toilet, {_w:pt.w}), pl:pt}); else out.skipped.push('toilet');
   }
   if(st.shower && st.bath && !st.enclosure) {
@@ -4091,10 +4276,12 @@ function v3BuildScene(R, st) {
   var lay = v3Layout(st);
   var ws = st.wall ? v3Spec(st.wall, st.wallKind) : null, wt = ws ? v3SurfaceTex(T, ws) : null;
   var wmat = wt ? new T.MeshStandardMaterial({map:wt.tex, roughness:wt.rough, metalness:wt.metal}) : null;
-  function piece(wall, s0, s1, y0, y1, mat, off) {
+  var at = (st.accent && st.accent.p) ? v3SurfaceTex(T, v3Spec(st.accent.p, 'wall_tiles')) : null;
+  var amat = at ? new T.MeshStandardMaterial({map:at.tex, roughness:at.rough, metalness:at.metal}) : null;
+  function piece(wall, s0, s1, y0, y1, mat, off, tx) {
     if(s1-s0 < 0.005 || y1-y0 < 0.005) return;
-    var geo = new T.PlaneGeometry(s1-s0, y1-y0);
-    if(mat.map) { var uv = geo.attributes.uv; for(var i=0;i<uv.count;i++) uv.setXY(i, (s0 + uv.getX(i)*(s1-s0))/wt.BW, (y0 + uv.getY(i)*(y1-y0))/wt.BH); }
+    var geo = new T.PlaneGeometry(s1-s0, y1-y0); tx = tx || wt;
+    if(mat.map) { var uv = geo.attributes.uv; for(var i=0;i<uv.count;i++) uv.setXY(i, (s0 + uv.getX(i)*(s1-s0))/tx.BW, (y0 + uv.getY(i)*(y1-y0))/tx.BH); }
     var m = new T.Mesh(geo, mat); m.receiveShadow = true;
     var sc = (s0+s1)/2, a = wall.rot, nx = Math.sin(a), nz = Math.cos(a);
     m.position.set(wall.o[0] + wall.u[0]*sc + nx*off, (y0+y1)/2, wall.o[1] + wall.u[1]*sc + nz*off);
@@ -4103,6 +4290,18 @@ function v3BuildScene(R, st) {
   Object.keys(lay.walls).forEach(function(k){
     var wl = lay.walls[k];
     piece(wl, 0, wl.len, 0, H, M.paint, 0);
+    if(amat && st.accent.walls[k]) piece(wl, 0, wl.len, 0, H, amat, 0.003, at);
+    if(st.letters) { // wall letter above the middle of each wall, as on the room plan
+      var lc = document.createElement('canvas'); lc.width = lc.height = 128; var lx = lc.getContext('2d');
+      lx.fillStyle = 'rgba(15,15,15,0.85)'; lx.beginPath(); lx.arc(64,64,58,0,Math.PI*2); lx.fill();
+      lx.strokeStyle = '#d4a847'; lx.lineWidth = 6; lx.stroke();
+      lx.fillStyle = '#d4a847'; lx.font = 'bold 70px sans-serif'; lx.textAlign = 'center'; lx.textBaseline = 'middle'; lx.fillText(PLAN_LETTER[k], 64, 68);
+      var ltx = new T.CanvasTexture(lc); ltx.colorSpace = T.SRGBColorSpace;
+      var sp = new T.Sprite(new T.SpriteMaterial({map:ltx, depthTest:false, transparent:true}));
+      var a2 = wl.rot, mid = wl.len/2; sp.scale.set(0.28,0.28,1); sp.renderOrder = 10;
+      sp.position.set(wl.o[0] + wl.u[0]*mid - Math.sin(a2)*0.18, H + 0.22, wl.o[1] + wl.u[1]*mid - Math.cos(a2)*0.18);
+      room.add(sp);
+    }
     if(!wmat) return;
     var hh = Math.min(1.2, H/2);
     if(st.scope==='all') piece(wl, 0, wl.len, 0, H, wmat, 0.002);
@@ -4147,7 +4346,7 @@ function v3BuildScene(R, st) {
   scene.add(sun); scene.add(sun.target);
   scene.add(new T.HemisphereLight(0xffffff, 0x50483f, 0.35));
   var bulb = new T.PointLight(0xffe9cc, 3.0, 0, 2); bulb.position.set(0, H-0.1, 0); scene.add(bulb);
-  return { scene:scene, L:L, W:W, H:H, skipped:lay.skipped };
+  return { scene:scene, L:L, W:W, H:H, skipped:lay.skipped, moved:lay.moved };
 }
 
 // ── Renderer + camera control ──
@@ -4290,6 +4489,8 @@ function v3Tags(st) {
   if(fin) h += '<span class="v3tag">'+finishDot(fin.id)+fin.label+'</span>';
   var sk = (V3.main && V3.main.view && V3.main.view.skipped) || [];
   if(sk.length) h += '<span class="v3tag warn">Not shown, no room left: '+sk.join(', ')+'</span>';
+  var mv = (V3.main && V3.main.view && V3.main.view.moved) || [];
+  if(mv.length) h += '<span class="v3tag warn">No room on the chosen wall, moved: '+mv.join(', ')+'</span>';
   el.innerHTML = h;
   var sub = document.getElementById('viz3dSub');
   if(sub) sub.textContent = st.example ? 'example size' : (st.L.toFixed(2)+' × '+st.W.toFixed(2)+' m, height '+st.H.toFixed(2)+' m');
@@ -4371,14 +4572,15 @@ function applyStyleState(st) {
     sel[x==='eh1'?'electrical_heating':'electrical_ventilation'][p.id] = {id:p.id,name:p.name,brand:p.brand||'',unit:p.unit,price:p.price||0,install:p.install||0,qty:x==='eh1'?0:1,area:0};
   });
   brassFinish = st.finish || '';
+  roomPlan.accentTile = ''; roomPlan.accentWalls = {};
 }
 
 // Price a style for the current room without changing the client's selections
 function stylePrice(st) {
-  var snap = {sel:JSON.stringify(sel), prep:prepSelected, fc:floorCategory, wc:wallCategory, ws:wallScope, bf:brassFinish};
+  var snap = {sel:JSON.stringify(sel), prep:prepSelected, fc:floorCategory, wc:wallCategory, ws:wallScope, bf:brassFinish, rp:JSON.stringify(roomPlan)};
   applyStyleState(st);
   var t = recalc();
-  sel = JSON.parse(snap.sel); prepSelected = snap.prep; floorCategory = snap.fc; wallCategory = snap.wc; wallScope = snap.ws; brassFinish = snap.bf;
+  sel = JSON.parse(snap.sel); prepSelected = snap.prep; floorCategory = snap.fc; wallCategory = snap.wc; wallScope = snap.ws; brassFinish = snap.bf; roomPlan = JSON.parse(snap.rp);
   recalc();
   return t.gross;
 }
