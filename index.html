@@ -244,6 +244,13 @@ input::placeholder, textarea::placeholder { color: #555; }
 .plan-info { font-size:11px; color:#888; line-height:1.55; }
 .plan-info b { color:#d4a847; }
 .plan-info.warn { color:#e8c675; }
+.lay-box { display:flex; flex-direction:column; gap:8px; background:#141414; border:1px solid #262626; border-radius:10px; padding:12px 14px; }
+.lay-box .plan-chip { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.lay-ico { display:inline-block; width:18px; height:12px; border:1px solid currentColor; opacity:.85; background-repeat:repeat; }
+.lay-straight { background-image:linear-gradient(currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px); background-size:9px 6px; }
+.lay-brick { background-image:linear-gradient(currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px); background-size:9px 6px,9px 12px,9px 12px; background-position:0 0,0 0,4.5px 6px; }
+.lay-herring { background-image:repeating-linear-gradient(45deg,currentColor 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,currentColor 0 1px,transparent 1px 5px); background-size:9px 12px,9px 12px; background-position:0 0,9px 0; }
+.grout-dot { display:inline-block; width:11px; height:11px; border-radius:50%; border:1px solid #555; }
 .plan-choice { margin:6px 0 4px 24px; padding:10px 12px; border-left:2px solid #d4a847; background:#16140e; border-radius:0 8px 8px 0; cursor:default; }
 .plan-choice-t { font-size:10px; color:#d4a847; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:8px; }
 .plan-choice-t span { text-transform:none; letter-spacing:0; color:#777; margin-left:6px; }
@@ -1281,6 +1288,7 @@ function renderFloorPane() {
       +'<div id="floorTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), professional fitting, subfloor preparation and 6mm cement backer boards.</div>'
       +'<div id="floorLvtNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> LVT (+10% for cuts &amp; waste), professional fitting and 3mm plywood subfloor preparation.</div>'
       +'<div class="prod-grid" id="grid_floor_active"></div>'
+      +'<div id="layoutFloor"></div>'
     +'</div>';
   // restore category if already selected
   if(floorCategory) selectFloorCat(floorCategory, true);
@@ -1532,6 +1540,7 @@ function renderWallPane() {
         + '<div id="wallTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), adhesive, grout and professional tiling.</div>'
         + '<div id="wallPanelsNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> panels (+10% waste), trims, adhesive, finishing accessories and professional fitting.</div>'
         + '<div class="prod-grid" id="grid_wall_active"></div>'
+        + '<div id="layoutWall"></div>'
         + '<div id="accentSection"></div>'
       + '</div>'
     + '</div>';
@@ -3405,6 +3414,93 @@ var PLAN_KEY = { A:'back', B:'right', C:'front', D:'left' };
 var PLAN_LETTER = { back:'A', right:'B', front:'C', left:'D' };
 var roomPlan = { accentTile:'', accentWalls:{}, fixWall:{ bath:'', enclosure:'', basin:'', toilet:'' } };
 
+// ── Tile laying pattern & grout colour (floor / walls) ──
+// pattern: '' auto | straight | brick | herring · orient: '' auto | h | v · grout: '' auto | key of GROUT
+var tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' } };
+var GROUT = { white:{ c:'#f2f0ec', n:'White' }, light:{ c:'#c9c6c0', n:'Light grey' }, mid:{ c:'#8f8c87', n:'Mid grey' }, charcoal:{ c:'#3b3b3b', n:'Charcoal' }, black:{ c:'#161616', n:'Black' } };
+var LAY_NAME = { straight:'straight', brick:'brick bond', herring:'herringbone' };
+function tileDims(p) { // [long, short] in metres, read from the product name
+  var m = ((p && p.name) || '').match(/(\d{3,4})\s*x\s*(\d{2,4})/);
+  if(!m) return null; var a = +m[1]/1000, b = +m[2]/1000;
+  return [Math.max(a,b), Math.min(a,b)];
+}
+function tileIsPanel(p, kind) { return kind==='wall_panels' || /slatted|acoustic/i.test((p&&p.name)||''); }
+// Herringbone only for small, clearly rectangular tiles (metro, plank tiles, parquet-style LVT):
+// large formats such as 600x600, 300x600 or 600x1200 never get it
+function herringAllowed(p, kind) {
+  if(!p || p.isOther || tileIsPanel(p, kind) || /fluted/i.test(p.name||'')) return false;
+  var d = tileDims(p); if(!d) return false;
+  return d[1] <= 0.21 && d[0] <= 0.7 && d[0]/d[1] >= 1.9;
+}
+function tileIsRect(p) { var d = tileDims(p); return !!d && d[0]/d[1] >= 1.4; }
+function tileAutoPattern(p, kind) {
+  var n = ((p && p.name) || '').toLowerCase();
+  if(/herringbone|chevron/.test(n) && herringAllowed(p, kind)) return 'herring';
+  if(/oak|wood|walnut|plank/.test(n)) return 'brick';
+  return 'straight';
+}
+function tileEffLayout(p, kind, lay) {
+  lay = lay || {};
+  var pat = lay.pattern || tileAutoPattern(p, kind);
+  if(pat==='herring' && !herringAllowed(p, kind)) pat = tileAutoPattern(p, kind)==='herring' ? 'straight' : tileAutoPattern(p, kind);
+  var fl = /fluted/i.test((p&&p.name)||'');
+  var orient = (tileIsRect(p) && pat!=='herring') ? (lay.orient || (fl ? 'v' : 'h')) : (fl ? 'v' : 'h');
+  return { pattern:pat, orient:orient, grout: GROUT[lay.grout] ? lay.grout : '' };
+}
+function layoutSurfaceProd(surface) { // the main product the picker applies to
+  var cats = surface==='floor' ? ['floor_tiles','floor_lvt'] : ['wall_tiles','wall_panels'];
+  for(var i=0;i<cats.length;i++) {
+    var o = sel[cats[i]]||{}, k = Object.keys(o).filter(function(x){ return x!=='accent'; })[0];
+    if(k) { var pr = findProd(cats[i], k) || o[k]; if(pr) return { p:pr, kind:cats[i] }; }
+  }
+  return null;
+}
+function setTileLayout(surface, field, val) {
+  tileLayout[surface][field] = val;
+  if(field==='pattern' && val==='herring') tileLayout[surface].orient = '';
+  recalc();
+}
+function layoutSummaryText() {
+  var parts = [];
+  ['floor','wall'].forEach(function(sf){
+    var sp = layoutSurfaceProd(sf); if(!sp || sp.p.isOther || tileIsPanel(sp.p, sp.kind)) return;
+    var e = tileEffLayout(sp.p, sp.kind, tileLayout[sf]), t = LAY_NAME[e.pattern];
+    if(tileIsRect(sp.p) && e.pattern!=='herring') t += sf==='wall' ? (e.orient==='v' ? ', vertical' : ', horizontal') : (e.orient==='v' ? ', along wall B' : ', along wall A');
+    if(e.grout && sp.kind!=='floor_lvt') t += ', ' + GROUT[e.grout].n.toLowerCase() + ' grout';
+    parts.push((sf==='floor' ? 'Floor: ' : 'Walls: ') + t);
+  });
+  return parts.join(' · ');
+}
+function renderLayoutPickers() { renderLayoutPicker('floor'); renderLayoutPicker('wall'); }
+function renderLayoutPicker(surface) {
+  var box = document.getElementById(surface==='floor' ? 'layoutFloor' : 'layoutWall'); if(!box) return;
+  var sp = layoutSurfaceProd(surface);
+  if(!sp || sp.p.isOther || tileIsPanel(sp.p, sp.kind)) { box.innerHTML = ''; return; }
+  var lay = tileLayout[surface], e = tileEffLayout(sp.p, sp.kind, lay), fn = "setTileLayout('"+surface+"',";
+  function chip(field, val, label, on, title) {
+    return '<button type="button" class="plan-chip'+(on?' on':'')+'"'+(title?' title="'+title+'"':'')+' onclick="'+fn+"'"+field+"','"+val+"')\">"+label+'</button>';
+  }
+  var h = '<div class="sec-title" style="margin-top:24px">Laying pattern <span style="color:#666;text-transform:none;letter-spacing:0">(shown in the 3D preview)</span></div><div class="lay-box">'
+    + '<div class="plan-label">Pattern</div><div class="plan-chips">'
+    + chip('pattern','straight','<span class="lay-ico lay-straight"></span>Straight', e.pattern==='straight')
+    + chip('pattern','brick','<span class="lay-ico lay-brick"></span>Brick bond', e.pattern==='brick', 'Each row offset by half a tile');
+  if(herringAllowed(sp.p, sp.kind)) h += chip('pattern','herring','<span class="lay-ico lay-herring"></span>Herringbone', e.pattern==='herring');
+  h += '</div>';
+  if(tileIsRect(sp.p) && e.pattern!=='herring') {
+    h += '<div class="plan-label">Direction</div><div class="plan-chips">'
+      + chip('orient','h', surface==='wall' ? 'Horizontal' : 'Along wall A', e.orient==='h')
+      + chip('orient','v', surface==='wall' ? 'Vertical' : 'Along wall B', e.orient==='v') + '</div>';
+  }
+  if(sp.kind!=='floor_lvt') {
+    h += '<div class="plan-label">Grout colour</div><div class="plan-chips">' + chip('grout','','Auto', !e.grout, 'Matched to the tile');
+    Object.keys(GROUT).forEach(function(g){ h += chip('grout', g, '<span class="grout-dot" style="background:'+GROUT[g].c+'"></span>'+GROUT[g].n, e.grout===g); });
+    h += '</div>';
+  }
+  var note = herringAllowed(sp.p, sp.kind) ? 'Herringbone takes longer to lay and needs more cuts, so allow a little extra tile.'
+    : 'Herringbone is only offered for small rectangular tiles. Large formats look best straight or in a brick bond.';
+  box.innerHTML = h + '<div class="plan-info">'+note+'</div></div>';
+}
+
 function planWallLen(k) { var d = getDims(); return (k==='A'||k==='C') ? d.l : d.w; }
 function accentLetters() { return ['A','B','C','D'].filter(function(k){ return roomPlan.accentWalls[k]; }); }
 function accentActive() { return !!(roomPlan.accentTile && accentLetters().length && findProd('wall_tiles', roomPlan.accentTile)); }
@@ -3505,9 +3601,11 @@ function planSummaryText() {
   lay.items.forEach(function(it){ if(N[it.kind]) parts.push(N[it.kind]+' on wall '+PLAN_LETTER[it.pl.wall]); });
   var t = parts.join(', ');
   if(accentActive()) t += (t ? ' · ' : '') + 'accent wall'+(accentLetters().length>1?'s ':' ')+accentLetters().join(', ');
+  var ls = layoutSummaryText(); if(ls) t += (t ? ' · ' : '') + ls;
   return t;
 }
 function renderPlanSections() {
+  renderLayoutPickers();
   renderAccentSection();
   renderPlacementSection();
 }
@@ -3583,7 +3681,7 @@ function tileThumbFallback(img, cat, id) {
   if(p && p.img && img.src !== p.img) img.src = p.img; else img.style.visibility = 'hidden';
 }
 
-function v3Spec(p, kind) {
+function v3Spec(p, kind, lay) {
   var n = ((p && p.name) || '').toLowerCase().replace('stonehouse studio','');
   function has(){ for(var i=0;i<arguments.length;i++) if(n.indexOf(arguments[i])>=0) return true; return false; }
   var s = { pat:'plain', base:'#e6e2da', vein:'#8a8a90', w:0.6, h:0.6, gw:0.003, rough:0.5, stagger:0, metal:0, key:(p?p.id+'|'+p.name:'none')+'|'+kind };
@@ -3639,6 +3737,16 @@ function v3Spec(p, kind) {
   s.img = (p && !p.isOther && p.swatch) ? p.swatch : '';
   s.grout = v3Lum(s.base) > 0.5 ? v3Shade(s.base,-0.16) : '#2c2c2c';
   if(s.pat==='chequer') s.grout='#9c9a95';
+  s.vert = false;
+  if(lay && p && !p.isOther && TILE_CATS[kind] && !tileIsPanel(p, kind)) { // laying pattern & grout chosen by the client
+    var e = tileEffLayout(p, kind, lay);
+    if(e.pattern==='herring') { s.layout = 'herring'; s.stagger = 0; }
+    else if(e.pattern==='brick') s.stagger = (kind==='floor_lvt' && s.w > 0.9) ? 1/3 : 0.5;
+    else s.stagger = 0;
+    s.vert = e.pattern!=='herring' && ((e.orient==='v') !== (s.pat==='fluted'));
+    if(e.grout && kind!=='floor_lvt') s.grout = GROUT[e.grout].c;
+    s.key += '|' + e.pattern + '|' + (s.vert?'v':'h') + '|' + e.grout;
+  }
   return s;
 }
 
@@ -3797,37 +3905,68 @@ function v3DrawTile(ctx, s, tw, th, rnd, ci, ri, ppm) {
   }
 }
 // Seamless texture block covering a whole number of tiles
-function v3SurfaceTex(T, s) {
-  var useImg = V3.photo && !!s.img, key = s.key + (useImg ? '|photo' : '');
-  if(V3.tex[key]) return V3.tex[key];
+// Tiles of one seamless block: [x, y, width, height, rotated, colIndex, rowIndex] in pixels.
+// Grid layouts (straight / brick bond) or herringbone; a rotated tile is drawn turned by 90°.
+function v3TileList(s) {
+  var list = [], BW, BH, ppm, tw, th;
+  if(s.layout==='herring') {
+    var k = Math.max(2, Math.round(s.w/s.h)), A = s.w, B = A/k; // short side snapped so the pattern repeats
+    BW = BH = 2*A; ppm = Math.min(900, 1400/BW); tw = A*ppm; th = B*ppm;
+    var a = A*ppm, b = B*ppm, S = BW*ppm;
+    for(var j=-3;j<=4;j++) for(var i=-3*k;i<=5*k;i++) {
+      var px = i*b + j*a, py = i*b - j*a, ci = (((i - k*j) % (2*k)) + 2*k) % (2*k);
+      if(px < S && px + a > 0 && py < S && py + b > 0) list.push([px, py, a, b, false, ci, 0]);              // lying tile
+      var vx = px + a, vy = py + b - a;
+      if(vx < S && vx + b > 0 && vy < S && vy + a > 0) list.push([vx, vy, b, a, true, ci, 1]);               // standing tile
+    }
+    return { list:list, BW:BW, BH:BH, ppm:ppm, tw:tw, th:th, grid:false };
+  }
   var nx = Math.max(1, Math.round(1.2/s.w)), ny = Math.max(1, Math.round(1.2/s.h));
   if(s.stagger===0.5) ny = Math.max(2, ny + ny%2);
   else if(s.stagger) ny = Math.max(3, Math.round(ny/3)*3);
-  var BW = nx*s.w, BH = ny*s.h, ppm = Math.min(900, 1400/Math.max(BW,BH));
-  var cv = document.createElement('canvas'); cv.width = Math.round(BW*ppm); cv.height = Math.round(BH*ppm);
-  var ctx = cv.getContext('2d'), tw = s.w*ppm, th = s.h*ppm, seed = v3Hash(s.key);
+  BW = nx*s.w; BH = ny*s.h; ppm = Math.min(900, 1400/Math.max(BW,BH)); tw = s.w*ppm; th = s.h*ppm;
+  var W = Math.round(BW*ppm);
   for(var r=0;r<ny;r++){
     var off = s.stagger ? ((r*s.stagger)%1)*tw : 0;
     for(var c=-1;c<=nx;c++){
-      var x0 = c*tw + off; if(x0 > cv.width || x0+tw < 0) continue;
-      var ci = ((c%nx)+nx)%nx;
-      ctx.save(); ctx.translate(x0, r*th); ctx.beginPath(); ctx.rect(0,0,tw,th); ctx.clip();
-      v3DrawTile(ctx, s, tw, th, v3Rng(seed + ci*7919 + r*104729), ci, r, ppm);
-      ctx.restore();
+      var x0 = c*tw + off; if(x0 > W || x0+tw < 0) continue;
+      list.push([x0, r*th, tw, th, false, ((c%nx)+nx)%nx, r]);
     }
   }
+  return { list:list, BW:BW, BH:BH, ppm:ppm, tw:tw, th:th, grid:true, nx:nx, ny:ny };
+}
+function v3SurfaceTex(T, s) {
+  var useImg = V3.photo && !!s.img, key = s.key + (useImg ? '|photo' : '');
+  if(V3.tex[key]) return V3.tex[key];
+  var L = v3TileList(s), BW = L.BW, BH = L.BH, ppm = L.ppm, tw = L.tw, th = L.th;
+  var cv = document.createElement('canvas'); cv.width = Math.round(BW*ppm); cv.height = Math.round(BH*ppm);
+  var ctx = cv.getContext('2d'), seed = v3Hash(s.key);
+  function each(draw) { // draws every tile in its own frame (tw x th, long side along x)
+    L.list.forEach(function(q){
+      ctx.save();
+      if(q[4]) { ctx.translate(q[0]+q[2], q[1]); ctx.rotate(Math.PI/2); } else ctx.translate(q[0], q[1]);
+      ctx.beginPath(); ctx.rect(0,0,tw,th); ctx.clip();
+      draw(q); ctx.restore();
+    });
+  }
+  each(function(q){ v3DrawTile(ctx, s, tw, th, v3Rng(seed + q[5]*7919 + q[6]*104729), q[5], q[6], ppm); });
   function grout() {
     var g = Math.max(1, s.gw*ppm); ctx.fillStyle = s.grout;
-    for(var r2=0;r2<=ny;r2++) ctx.fillRect(0, r2*th - g/2, cv.width, g);
-    for(var r3=0;r3<ny;r3++){
-      var off2 = s.stagger ? ((r3*s.stagger)%1)*tw : 0;
-      for(var c2=-1;c2<=nx+1;c2++) ctx.fillRect(c2*tw+off2-g/2, r3*th, g, th);
+    if(L.grid) {
+      for(var r2=0;r2<=L.ny;r2++) ctx.fillRect(0, r2*th - g/2, cv.width, g);
+      for(var r3=0;r3<L.ny;r3++){
+        var off2 = s.stagger ? ((r3*s.stagger)%1)*tw : 0;
+        for(var c2=-1;c2<=L.nx+1;c2++) ctx.fillRect(c2*tw+off2-g/2, r3*th, g, th);
+      }
+    } else {
+      ctx.strokeStyle = s.grout; ctx.lineWidth = g;
+      L.list.forEach(function(q){ ctx.strokeRect(q[0], q[1], q[2], q[3]); });
     }
   }
   grout();
   var t = new T.CanvasTexture(cv);
   t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-  var out = { tex:t, BW:BW, BH:BH, rough:s.rough, metal:s.metal, photo:false };
+  var out = { tex:t, BW:BW, BH:BH, rough:s.rough, metal:s.metal, photo:false, vert:!!s.vert };
   V3.tex[key] = out;
   if(useImg) { // swap in the product photo (a close-up swatch of the tile): the whole picture, fitted to each tile
     var im = new Image(); im.crossOrigin = 'anonymous';
@@ -3836,13 +3975,7 @@ function v3SurfaceTex(T, s) {
       try {
         var iw = im.naturalWidth, ih = im.naturalHeight, ta = tw/th;
         var cw = Math.min(iw, ih*ta)*0.98, ch = cw/ta, sx = (iw-cw)/2, sy = (ih-ch)/2;
-        for(var r=0;r<ny;r++){
-          var off = s.stagger ? ((r*s.stagger)%1)*tw : 0;
-          for(var c=-1;c<=nx;c++){
-            var x0 = c*tw + off; if(x0 > cv.width || x0+tw < 0) continue;
-            ctx.drawImage(im, sx, sy, cw, ch, x0, r*th, tw, th);
-          }
-        }
+        each(function(){ ctx.drawImage(im, sx, sy, cw, ch, 0, 0, tw, th); });
         grout();
         t.needsUpdate = true; out.photo = true;
         v3PhotoReady();
@@ -3853,6 +3986,9 @@ function v3SurfaceTex(T, s) {
   }
   return out;
 }
+// Texture coordinates for a point (x along the surface, y up / across it), in metres.
+// Vertical laying swaps the axes, so the tiles' long side runs the other way.
+function v3UV(tx, x, y) { return tx.vert ? [y/tx.BW, x/tx.BH] : [x/tx.BW, y/tx.BH]; }
 function v3PhotoReady() {
   clearTimeout(V3.photoTimer);
   V3.photoTimer = setTimeout(function(){
@@ -3880,6 +4016,7 @@ function v3StateFromSel() {
   var acc = sel['wall_tiles'] && sel['wall_tiles']['accent'];
   st.accent = acc ? { p: findProd('wall_tiles', acc.pid), walls: {} } : null;
   if(st.accent) accentLetters().forEach(function(k){ st.accent.walls[PLAN_KEY[k]] = true; });
+  st.layFloor = tileLayout.floor; st.layWall = tileLayout.wall;
   st.fixWall = {}; Object.keys(roomPlan.fixWall).forEach(function(k){ if(roomPlan.fixWall[k]) st.fixWall[k] = PLAN_KEY[roomPlan.fixWall[k]]; });
   st.letters = true;
   st.floor = first('floor_tiles'); st.floorKind = 'floor_tiles';
@@ -3915,7 +4052,7 @@ function v3StateFromStyle(sp) {
 }
 function v3Sig(st) {
   function id(p){ return p ? p.id+':'+(p.name||'').length : '-'; }
-  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish, st.accent&&st.accent.p ? st.accent.p.id+JSON.stringify(st.accent.walls) : '', JSON.stringify(st.fixWall||{})].join('|');
+  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish, st.accent&&st.accent.p ? st.accent.p.id+JSON.stringify(st.accent.walls) : '', JSON.stringify(st.fixWall||{}), JSON.stringify([st.layFloor||'', st.layWall||''])].join('|');
 }
 
 // ── Materials ──
@@ -4280,22 +4417,22 @@ function v3BuildScene(R, st) {
   var M = v3Mats(T, st.finish || (st.shower&&st.shower.finish) || (st.taps.basin&&st.taps.basin.finish) || (st.toilet&&st.toilet.finish) || 'chrome');
   var room = new T.Group(); room.position.set(-L/2, 0, -W/2); scene.add(room);
   // floor
-  var fs = v3Spec(st.floor, st.floorKind), ft = st.floor ? v3SurfaceTex(T, fs) : null;
+  var fs = v3Spec(st.floor, st.floorKind, st.layFloor), ft = st.floor ? v3SurfaceTex(T, fs) : null;
   var fgeo = new T.PlaneGeometry(L, W); fgeo.rotateX(-Math.PI/2); fgeo.translate(L/2, 0, W/2);
   var fmat = ft ? new T.MeshStandardMaterial({map:ft.tex, roughness:ft.rough, metalness:ft.metal}) : new T.MeshStandardMaterial({color:0x8e8a84, roughness:0.9});
-  if(ft) { var uv = fgeo.attributes.uv; for(var i=0;i<uv.count;i++) uv.setXY(i, uv.getX(i)*L/ft.BW, uv.getY(i)*W/ft.BH); }
+  if(ft) { var uv = fgeo.attributes.uv; for(var i=0;i<uv.count;i++) { var q = v3UV(ft, uv.getX(i)*L, uv.getY(i)*W); uv.setXY(i, q[0], q[1]); } }
   var floor = new T.Mesh(fgeo, fmat); floor.receiveShadow = true; room.add(floor);
   room.add(v3Box(T, L+0.16, 0.08, W+0.16, new T.MeshStandardMaterial({color:0x2a2a2a, roughness:0.8}), L/2, -0.041, W/2));
   // walls
   var lay = v3Layout(st);
-  var ws = st.wall ? v3Spec(st.wall, st.wallKind) : null, wt = ws ? v3SurfaceTex(T, ws) : null;
+  var ws = st.wall ? v3Spec(st.wall, st.wallKind, st.layWall) : null, wt = ws ? v3SurfaceTex(T, ws) : null;
   var wmat = wt ? new T.MeshStandardMaterial({map:wt.tex, roughness:wt.rough, metalness:wt.metal}) : null;
-  var at = (st.accent && st.accent.p) ? v3SurfaceTex(T, v3Spec(st.accent.p, 'wall_tiles')) : null;
+  var at = (st.accent && st.accent.p) ? v3SurfaceTex(T, v3Spec(st.accent.p, 'wall_tiles', st.layWall)) : null;
   var amat = at ? new T.MeshStandardMaterial({map:at.tex, roughness:at.rough, metalness:at.metal}) : null;
   function piece(wall, s0, s1, y0, y1, mat, off, tx) {
     if(s1-s0 < 0.005 || y1-y0 < 0.005) return;
     var geo = new T.PlaneGeometry(s1-s0, y1-y0); tx = tx || wt;
-    if(mat.map) { var uv = geo.attributes.uv; for(var i=0;i<uv.count;i++) uv.setXY(i, (s0 + uv.getX(i)*(s1-s0))/tx.BW, (y0 + uv.getY(i)*(y1-y0))/tx.BH); }
+    if(mat.map) { var uv = geo.attributes.uv; for(var i=0;i<uv.count;i++) { var q = v3UV(tx, s0 + uv.getX(i)*(s1-s0), y0 + uv.getY(i)*(y1-y0)); uv.setXY(i, q[0], q[1]); } }
     var m = new T.Mesh(geo, mat); m.receiveShadow = true;
     var sc = (s0+s1)/2, a = wall.rot, nx = Math.sin(a), nz = Math.cos(a);
     m.position.set(wall.o[0] + wall.u[0]*sc + nx*off, (y0+y1)/2, wall.o[1] + wall.u[1]*sc + nz*off);
@@ -4587,14 +4724,15 @@ function applyStyleState(st) {
   });
   brassFinish = st.finish || '';
   roomPlan.accentTile = ''; roomPlan.accentWalls = {};
+  tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' } };
 }
 
 // Price a style for the current room without changing the client's selections
 function stylePrice(st) {
-  var snap = {sel:JSON.stringify(sel), prep:prepSelected, fc:floorCategory, wc:wallCategory, ws:wallScope, bf:brassFinish, rp:JSON.stringify(roomPlan)};
+  var snap = {sel:JSON.stringify(sel), prep:prepSelected, fc:floorCategory, wc:wallCategory, ws:wallScope, bf:brassFinish, rp:JSON.stringify(roomPlan), tl:JSON.stringify(tileLayout)};
   applyStyleState(st);
   var t = recalc();
-  sel = JSON.parse(snap.sel); prepSelected = snap.prep; floorCategory = snap.fc; wallCategory = snap.wc; wallScope = snap.ws; brassFinish = snap.bf; roomPlan = JSON.parse(snap.rp);
+  sel = JSON.parse(snap.sel); prepSelected = snap.prep; floorCategory = snap.fc; wallCategory = snap.wc; wallScope = snap.ws; brassFinish = snap.bf; roomPlan = JSON.parse(snap.rp); tileLayout = JSON.parse(snap.tl);
   recalc();
   return t.gross;
 }
