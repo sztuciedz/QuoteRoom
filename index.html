@@ -617,12 +617,22 @@ function saveToStorage() { saveToFirebase(); return;
   } catch(e) { console.warn('Storage save failed:', e); }
 }
 
+// A catalog saved in Firebase / localStorage predates newer fields; copy the tile close-up
+// photo (swatch) from the built-in catalog when a saved product has never had one.
+function fillMissingSwatches(saved, defaults) {
+  if(!saved || !defaults) return;
+  ['floor_tiles','floor_lvt','wall_tiles','wall_panels'].forEach(function(cat){
+    var def = {}; (defaults[cat]||[]).forEach(function(p){ if(p.swatch) def[p.id] = p.swatch; });
+    (saved[cat]||[]).forEach(function(p){ if(p.swatch === undefined && def[p.id]) p.swatch = def[p.id]; });
+  });
+}
+
 function loadFromStorage() {
   try {
     var raw = localStorage.getItem(STORAGE_KEY);
     if(!raw) return;
     var data = JSON.parse(raw);
-    if(data.catalog)   catalog   = data.catalog;
+    if(data.catalog) { fillMissingSwatches(data.catalog, catalog); catalog = data.catalog; }
     if(data.companies) companies = data.companies;
   } catch(e) { console.warn('Storage load failed:', e); }
 }
@@ -666,6 +676,7 @@ function loadFromFirebase(callback) {
         (data.catalog.units_toilet && data.catalog.units_toilet.length > 0)
       );
       if(hasProducts) {
+        fillMissingSwatches(data.catalog, catalog);
         catalog = data.catalog;
         console.log('Loaded catalog from Firebase');
       } else {
@@ -3162,6 +3173,7 @@ function saveProd(cat, id) {
       if(g('labour')  !== null) prods[i].labour  = parseFloat(g('labour'))||0;
       if(g('install') !== null) prods[i].install = parseFloat(g('install'))||0;
       if(g('img')     !== null) prods[i].img     = g('img');
+      if(g('swatch')  !== null) prods[i].swatch  = g('swatch').trim();
       if(g('url')     !== null) prods[i].url     = g('url');
       if(g('desc')    !== null) prods[i].desc    = g('desc');
       break;
@@ -3269,6 +3281,7 @@ function renderAdminProducts() {
             + '<input id="ep_img_'+cat.id+'_'+p.id+'" value="'+(p.img||'').replace(/"/g,'&quot;')+'" style="flex:1">'
             + '<label style="background:#252525;border:1px solid #333;color:#aaa;padding:8px 10px;font-size:11px;border-radius:6px;cursor:pointer;white-space:nowrap;flex-shrink:0">Upload<input type="file" accept="image/*" style="display:none" onchange="handleImgUpload(event,\'' + cat.id + '\',\'' + p.id + '\')"></label>'
             + '</div></div>'
+            + (isFloorWall ? '<div class="field" style="grid-column:1/-1"><label>Tile close-up URL (list thumbnail + 3D texture; leave empty to use the image above)</label><input id="ep_swatch_'+cat.id+'_'+p.id+'" value="'+(p.swatch||'').replace(/"/g,'&quot;')+'"></div>' : '')
             + '<div class="field" style="grid-column:1/-1"><label>Product URL</label><input id="ep_url_'+cat.id+'_'+p.id+'" value="'+(p.url||'').replace(/"/g,'&quot;')+'"></div>'
             + '<div class="field" style="grid-column:1/-1"><label>Description</label><input id="ep_desc_'+cat.id+'_'+p.id+'" value="'+(p.desc||'').replace(/"/g,'&quot;')+'"></div>'
           + '</div>'
@@ -3308,6 +3321,7 @@ function saveProd(cat, id) {
       if(g('install')!==null) prods[i].install = parseFloat(g('install'))||0;
       if(g('unit')!==null)    prods[i].unit    = g('unit');
       if(g('img')!==null)     prods[i].img     = g('img');
+      if(g('swatch')!==null)  prods[i].swatch  = g('swatch').trim();
       if(g('url')!==null)     prods[i].url     = g('url');
       if(g('desc')!==null)    prods[i].desc    = g('desc');
       break;
