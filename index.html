@@ -410,8 +410,6 @@ input::placeholder, textarea::placeholder { color: #555; }
         <div class="stat-box"><div class="sl">Wall Area</div><div class="sv" id="sWall">—</div></div>
       </div>
 
-      <div id="stylePacks"></div>
-
       <div class="sec-title">Preparations</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" id="prepCardsGrid">
 
@@ -443,6 +441,8 @@ input::placeholder, textarea::placeholder { color: #555; }
 
       </div>
       <div id="prepNoneNote" style="margin-top:8px;font-size:11px;color:#555;text-align:center">Click a card to select — or leave unselected to skip this step.</div>
+
+      <div id="stylePacks"></div>
 
       <div class="sec-title" style="margin-top:24px">Additional Notes</div>
       <div class="field"><textarea id="prepNotes" placeholder="Describe the current condition of the bathroom, any specific requirements..."></textarea></div>
@@ -1167,6 +1167,8 @@ function calcDims() {
     var g=document.getElementById('grid_floor_active');
     if(g) renderProductGrid(cat,'grid_floor_active');
   }
+  var sp = sel['electrical_lighting'] && sel['electrical_lighting']['spotlights'];
+  if(sp && sp.fromStyle && typeof styleSpotQty==='function') sp.qty = styleSpotQty(); // style spotlights follow the room size until edited
   recalc();
   clearTimeout(window._spT); window._spT = setTimeout(renderStylePacks, 250);
 }
@@ -4336,12 +4338,16 @@ var STYLE_PACKS = [
 ];
 var styleThumbs = {}, styleThumbSig = '', styleThumbTimer = null;
 
+// Spotlights in every style: 2 for each started 2 m² of floor, never fewer than 4
+function styleSpotQty() { var a = getDims().floor; return Math.max(4, 2*Math.ceil((a||0)/2 - 1e-9)); }
+
 function findStyle(id){ for(var i=0;i<STYLE_PACKS.length;i++) if(STYLE_PACKS[i].id===id) return STYLE_PACKS[i]; return null; }
 
 function applyStyleState(st) {
   ['floor_tiles','floor_lvt','wall_tiles','wall_panels','units_toilet','units_shower','units_enclosure','units_bath','units_basin','units_taps','electrical_heating','electrical_ventilation'].forEach(function(c){ sel[c]={}; });
-  var keepSpots = sel['electrical_lighting'] && sel['electrical_lighting']['spotlights'];
-  sel['electrical_lighting'] = {}; if(keepSpots) sel['electrical_lighting']['spotlights'] = keepSpots;
+  sel['electrical_lighting'] = {};
+  var nSpots = styleSpotQty();
+  sel['electrical_lighting']['spotlights'] = {id:'spotlights',name:'IP65 Recessed Spotlights',brand:'',unit:'pcs',price:65,install:0,qty:nSpots,fromStyle:true};
   prepSelected = 0;
   floorCategory = 'tiles'; wallCategory = 'tiles'; wallScope = st.wallScope;
   var fp = findProd('floor_tiles', st.floor);
@@ -4388,7 +4394,7 @@ function renderStylePacks() {
       + '<span class="style-3d">3D</span></div>'
       + '<div class="style-body"><div class="style-name">'+finishDot(st.finish)+st.name+'</div>'
       + '<div class="style-desc">'+st.desc+'</div>'
-      + '<ul class="style-items"><li>'+st.items.join('</li><li>')+'</li></ul>'
+      + '<ul class="style-items"><li>'+st.items.join('</li><li>')+'</li><li>'+styleSpotQty()+' IP65 LED ceiling spotlights</li></ul>'
       + '<div class="style-price"><div>'+(hasRoom ? '<b>'+fmt(price)+'</b><br><span>complete, incl. fitting &amp; VAT</span>' : '<span>Enter room size above to see the price</span>')+'</div>'
       + '<button class="style-btn">'+(on?'&#10003; Selected':'Use this style')+'</button></div>'
       + '</div></div>';
