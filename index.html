@@ -974,7 +974,7 @@ function getDisplayPrice(basePrice) {
 // PREPARATIONS — two-option selection
 // ══════════════════════════════════════════════════════
 var prepPrices = [450, 200]; // [strip-out, prep-only] — editable in admin
-var prepSelected = -1; // -1 = none, 0 = strip-out, 1 = prep-only
+var prepSelected = 0; // -1 = none, 0 = strip-out (default), 1 = prep-only
 var productMarkup = 10; // % markup on top of supplier price (Tile Mountain), editable in admin
 
 function selectPrep(n) {
@@ -1105,6 +1105,7 @@ var calcInited = false;
 function initCalc() {
   calcInited = true;
   updateRemovalDisplay();
+  renderPrepCards();
   // render product panes 1-6 only (preparations has fixed removal card)
   // panes 1-6 all rendered fresh in goStep // panes 1-4 rendered fresh in goStep
   recalc();
@@ -2937,7 +2938,7 @@ var PREP_CAT = 'preparations';
 // PREPARATIONS — two-option selection
 // ══════════════════════════════════════════════════════
 var prepPrices = [450, 200]; // [strip-out, prep-only] — editable in admin
-var prepSelected = -1; // -1 = none, 0 = strip-out, 1 = prep-only
+var prepSelected = 0; // -1 = none, 0 = strip-out (default), 1 = prep-only
 var productMarkup = 10; // % markup on top of supplier price (Tile Mountain), editable in admin
 
 
