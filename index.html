@@ -247,6 +247,12 @@ input::placeholder, textarea::placeholder { color: #555; }
 .plan-info b { color:#d4a847; }
 .plan-info.warn { color:#e8c675; }
 .lay-inline { grid-column:1 / -1; }
+.list-change { margin-top:6px; padding:9px 12px; border:1px dashed #3a3a3a; border-radius:8px; color:#d4a847; font-size:12px; text-align:center; cursor:pointer; background:#141414; }
+.list-change:hover { border-color:#d4a847; }
+.list-change.full { grid-column:1 / -1; margin-top:0; }
+.list-remove { background:none; border:1px solid #3a2a2a; color:#b77; font-size:10px; padding:5px 9px; border-radius:4px; cursor:pointer; margin-top:6px; flex-shrink:0; }
+.prod-card .list-remove { width:100%; }
+.list-remove.compact { margin-top:0; padding:5px 8px; }
 .lay-head { font-size:12px; color:#d4a847; font-weight:600; letter-spacing:.02em; }
 .lay-head span { color:#777; font-weight:400; }
 .lay-inline:empty { display:none; }
@@ -1355,6 +1361,35 @@ function selectFloorCat(cat, silent) {
   if(!silent) recalc();
 }
 
+// ── Collapsing lists: once something is picked, a list shows only the chosen item.
+// Tapping the chosen item (or "Change") opens the full list again; picking another item closes it.
+var listOpen = {};
+function listCollapsed(key, hasSel) { return !!hasSel && !listOpen[key]; }
+function listChangeBar(key, n, full) {
+  return '<div class="list-change'+(full?' full':'')+'" onclick="event.stopPropagation();openList(\''+key+'\')">&#8635; Change &middot; show all '+n+' options</div>';
+}
+function listRemoveBtn(js, compact) { return '<button type="button" class="list-remove'+(compact?' compact':'')+'" title="Remove" onclick="event.stopPropagation();'+js+'">&#10005;'+(compact?'':' Remove')+'</button>'; }
+function openList(key) { listOpen[key] = true; listRerender(key); }
+function listRerender(key) {
+  if(key==='floor') { var g = document.getElementById('grid_floor_active'); if(g) renderProductGrid(floorCategory==='lvt' ? 'floor_lvt' : 'floor_tiles', 'grid_floor_active'); }
+  else if(key==='wall') { var g2 = document.getElementById('grid_wall_active'); if(g2) renderProductGrid(wallCategory==='panels' ? 'wall_panels' : 'wall_tiles', 'grid_wall_active'); }
+  else if(key==='mirror') renderElectricalPane();
+  else renderUnitsPane();
+}
+// keep the list in view after it shrinks
+function listKeepInView(id) {
+  setTimeout(function(){ var el = document.getElementById(id); if(!el) return; var r = el.getBoundingClientRect();
+    if(r.top < 70 || r.top > window.innerHeight*0.8) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 30);
+}
+function unitRemove(cat, id) {
+  if(sel[cat]) delete sel[cat][id];
+  if(cat==='units_bath') clearTapGroup('bath');
+  if(cat==='units_basin') clearTapGroup('basin');
+  listOpen[cat] = true; renderUnitsPane(); recalc();
+}
+function tapRemove(group) { clearTapGroup(group); listOpen['tap_'+group] = true; renderUnitsPane(); recalc(); }
+function mirrorRemove(id) { if(sel['electrical_lighting']) delete sel['electrical_lighting'][id]; listOpen.mirror = true; renderElectricalPane(); recalc(); }
+
 function renderProductGrid(cat, gridId) {
   var gid = gridId || ('grid_'+cat);
   var container = document.getElementById(gid);
@@ -1366,11 +1401,14 @@ function renderProductGrid(cat, gridId) {
   }
   var floorMode = (cat === 'floor_tiles' || cat === 'floor_lvt');
   var wallMode  = (cat === 'wall_tiles'  || cat === 'wall_panels');
+  var lkey = floorMode ? 'floor' : (wallMode ? 'wall' : '');
+  var collapsed = !!lkey && listCollapsed(lkey, prods.some(function(x){ return sel[cat] && sel[cat][x.id]; }));
   var html = '';
   for(var i = 0; i < prods.length; i++) {
     var p = prods[i];
     var s = sel[cat] && sel[cat][p.id];
     var isOther = !!p.isOther;
+    if(collapsed && !s) continue;
     var clickFn = wallMode ? 'pgWallClick' : 'pgFloorClick';
     html += '<div class="prod-card'+(s?' sel':'')+'" '
       +'style="padding:0;overflow:hidden;cursor:pointer;'+(isOther?'border-style:dashed':'')+'" '
@@ -1399,6 +1437,7 @@ function renderProductGrid(cat, gridId) {
     if(s) html += (selDeltaHtml(cat, p.id) || '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>');
     html += '</div>';
     if(s && (floorMode || wallMode) && !isOther) html += areaCostLine(cat, p);
+    if(s && collapsed) html += listRemoveBtn((floorMode ? 'selectFloorProduct' : 'selectWallProduct')+"('"+cat+"','"+p.id+"',true)");
     // Details button
     if(p.url) {
       html += '<button onclick="event.stopPropagation();try{window.open(\''+p.url+'\',\'_blank\')}catch(e){}" '
@@ -1409,6 +1448,7 @@ function renderProductGrid(cat, gridId) {
     // laying pattern picker right under the selected tile (full grid width)
     if(s && !isOther && (floorMode || wallMode) && !tileIsPanel(p, cat)) html += '<div class="lay-inline" id="'+(floorMode ? 'layoutFloor' : 'layoutWall')+'"></div>';
   }
+  if(collapsed) html += listChangeBar(lkey, prods.length, true);
   container.innerHTML = html;
   if(floorMode || wallMode) renderLayoutPickers();
 }
@@ -1416,12 +1456,16 @@ function renderProductGrid(cat, gridId) {
 function pgFloorClick(ev, el) {
   var cat = el.getAttribute('data-cat');
   var id  = el.getAttribute('data-id');
-  selectFloorProduct(cat, id, !!(sel[cat] && sel[cat][id]));
+  if(sel[cat] && sel[cat][id]) { listOpen.floor = !listOpen.floor; listRerender('floor'); }
+  else { listOpen.floor = false; selectFloorProduct(cat, id, false); }
+  listKeepInView('grid_floor_active');
 }
 function pgWallClick(ev, el) {
   var cat = el.getAttribute('data-cat');
   var id  = el.getAttribute('data-id');
-  selectWallProduct(cat, id, !!(sel[cat] && sel[cat][id]));
+  if(sel[cat] && sel[cat][id]) { listOpen.wall = !listOpen.wall; listRerender('wall'); }
+  else { listOpen.wall = false; selectWallProduct(cat, id, false); }
+  listKeepInView('grid_wall_active');
 }
 
 function handleFloorCardClick(card) {
@@ -1673,12 +1717,14 @@ function renderElectricalPane() {
 function renderElectricalMirrors() {
   var container = document.getElementById('grid_electrical_lighting');
   if(!container) return;
-  var prods = catalog['electrical_lighting'] || [];
+  var prods = (catalog['electrical_lighting'] || []).filter(function(x){ return x.id!=='spotlights'; });
+  var mCollapsed = listCollapsed('mirror', prods.some(function(x){ return sel['electrical_lighting'] && sel['electrical_lighting'][x.id]; }));
   var html = '';
   for(var i=0; i<prods.length; i++) {
     var p = prods[i];
     var isOther = !!p.isOther;
     var s = sel['electrical_lighting'] && sel['electrical_lighting'][p.id];
+    if(mCollapsed && !s) continue;
     html += '<div class="prod-card'+(s?' sel':'')+'" style="padding:12px;cursor:pointer;'+(isOther?'border-style:dashed':'')+'" '
       +'data-ecat="electrical_lighting" data-eid="'+p.id+'" onclick="pgElecClick(this)">';
     if(p.img) html += '<div style="height:130px;margin:-12px -12px 10px;border-radius:8px 8px 0 0;overflow:hidden"><img src="'+p.img+'" class="pimg" loading="lazy"></div>';
@@ -1698,8 +1744,10 @@ function renderElectricalMirrors() {
         +'style="background:none;border:1px solid #333;color:#888;padding:5px 10px;font-size:10px;border-radius:4px;cursor:pointer;width:100%;margin-top:6px">'
         +'Details &#x2197;</button>';
     }
+    if(s && mCollapsed) html += listRemoveBtn("mirrorRemove('"+p.id+"')");
     html += '</div>';
   }
+  if(mCollapsed) html += listChangeBar('mirror', prods.length, true);
   container.innerHTML = html;
 }
 
@@ -1719,8 +1767,9 @@ function pgElecClick(el) {
   var id  = el.getAttribute('data-eid');
   if(!cat || !id) return;
   if(sel[cat] && sel[cat][id]) {
-    delete sel[cat][id];
+    listOpen.mirror = !listOpen.mirror; renderElectricalPane(); return;
   } else {
+    listOpen.mirror = false;
     // Radio - only one mirror at a time
     var oldMirrors = {};
     if(sel[cat]) {
@@ -1940,11 +1989,12 @@ function renderUnitsPane() {
       html += '<div style="padding:0 12px 14px;border-top:1px solid #252525">';
       var prods = catalog[cat.id] || [];
       var lastGroup = '';
+      var uCollapsed = listCollapsed(cat.id, hasSel);
       for(var i=0; i<prods.length; i++) {
         var p = prods[i];
         var s = sel[cat.id] && sel[cat.id][p.id];
         var isOther = !!p.isOther;
-        if(!finishVisible(p, !!s)) continue;
+        if(uCollapsed && !s) continue;
         if(cat.id==='units_basin') {
           var grp = isOther ? 'Other' : String(p.desc||'').split(' · ')[0];
           if(grp && grp!==lastGroup) { html += '<div style="font-size:9px;color:#888;letter-spacing:0.1em;text-transform:uppercase;margin:14px 2px 2px">'+grp+'</div>'; lastGroup = grp; }
@@ -1967,11 +2017,13 @@ function renderUnitsPane() {
             : (s ? selDeltaHtml(cat.id, p.id) : priceTier(cat.id, p)))
         + '</div>';
         if(p.url) html += '<button onclick="event.stopPropagation();try{window.open(\''+p.url+'\',\'_blank\')}catch(e){}" style="background:none;border:1px solid #333;color:#777;padding:5px 8px;font-size:10px;border-radius:4px;cursor:pointer;flex-shrink:0">&#x2197;</button>';
+        if(s && uCollapsed) html += listRemoveBtn("unitRemove('"+cat.id+"','"+p.id+"')", true);
         html += '</div>';
         // Tap choice shown right under the selected bath / basin
         if(s && (cat.id==='units_bath'||cat.id==='units_basin')) html += renderTapChoice(cat.id==='units_bath'?'bath':'basin');
         if(s && planFixKey(cat.id)) html += renderWallChoice(cat.id);
       }
+      if(uCollapsed) html += listChangeBar(cat.id, prods.length);
 
       html += '</div>';
     }
@@ -1990,22 +2042,28 @@ function tapGroupOf(tp) {
 function renderTapChoice(group) {
   var taps = (catalog['units_taps']||[]).filter(function(t){ return !t.isOther && tapGroupOf(t)===group && finishVisible(t, !!(sel['units_taps']&&sel['units_taps'][t.id])); });
   if(!taps.length) return '';
+  var tCollapsed = listCollapsed('tap_'+group, taps.some(function(t){ return sel['units_taps'] && sel['units_taps'][t.id]; }));
   var html = '<div style="margin:6px 0 4px 24px;padding:10px 12px;border-left:2px solid #d4a847;background:#16140e;border-radius:0 8px 8px 0">'
     + '<div style="font-size:10px;color:#d4a847;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px">&#9759; Choose a '+(group==='bath'?'bath':'basin')+' tap</div>';
   for(var j=0;j<taps.length;j++) {
     var tp = taps[j];
     var ts = sel['units_taps'] && sel['units_taps'][tp.id];
+    if(tCollapsed && !ts) continue;
     html += '<div onclick="event.stopPropagation();handleTapToggle(\''+group+'\',\''+tp.id+'\')" style="display:flex;align-items:center;gap:10px;padding:7px 8px;margin-bottom:4px;border-radius:6px;cursor:pointer;background:'+(ts?'rgba(212,168,71,0.10)':'#141414')+';border:1px solid '+(ts?'rgba(212,168,71,0.5)':'#1e1e1e')+'">'
       + '<div style="width:48px;height:48px;border-radius:5px;overflow:hidden;flex-shrink:0;border:1px solid #2a2a2a;background:#1e1e1e">'+(tp.img?'<img src="'+tp.img+'" class="pimg" style="padding:3px" loading="lazy">':'')+'</div>'
       + '<div style="flex:1;min-width:0;font-size:12px;color:'+(ts?'#d4a847':'#ccc')+';line-height:1.3">'+finishDot(tp.finish)+tp.name+'</div>'
       + (ts ? selDeltaHtml('units_taps', tp.id) : priceTier('units_taps', tp, taps))
+      + (ts && tCollapsed ? listRemoveBtn("tapRemove('"+group+"')", true) : '')
       + '</div>';
   }
+  if(tCollapsed) html += listChangeBar('tap_'+group, taps.length);
   return html + '</div>';
 }
 function handleTapToggle(group, id) {
   if(!sel['units_taps']) sel['units_taps'] = {};
   var already = !!sel['units_taps'][id];
+  if(already) { listOpen['tap_'+group] = !listOpen['tap_'+group]; renderUnitsPane(); return; }
+  listOpen['tap_'+group] = false;
   // one tap per group (bath / basin)
   Object.keys(sel['units_taps']).forEach(function(k){
     var t = findProd('units_taps', k);
@@ -2039,13 +2097,11 @@ function toggleUnitAccordion(catId) {
 }
 
 function handleUnitToggle(cat, id) {
-  // Radio select — clicking selected item deselects, clicking new clears old
+  // Radio select — tapping the chosen item opens / closes the full list, tapping another one picks it
   if(sel[cat] && sel[cat][id]) {
-    // deselect
-    delete sel[cat][id];
-    if(cat==='units_bath') clearTapGroup('bath');
-    if(cat==='units_basin') clearTapGroup('basin');
+    listOpen[cat] = !listOpen[cat]; renderUnitsPane(); return;
   } else {
+    listOpen[cat] = false;
     // Clear ALL previous selections in this category (radio behaviour)
     sel[cat] = {};
     var p = findProd(cat, id); if(!p) return;
@@ -4791,6 +4847,7 @@ function applyStyleState(st) {
   brassFinish = st.finish || '';
   roomPlan.accentTile = ''; roomPlan.accentWalls = {};
   tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' }, accent:{ pattern:'', orient:'', grout:'' } };
+  if(typeof listOpen!=='undefined') listOpen = {};
 }
 
 // Price a style for the current room without changing the client's selections
