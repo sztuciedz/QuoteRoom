@@ -740,6 +740,8 @@ var fbAuth = firebase.auth();
 // The data document is public (the calculator reads it), so it must never hold passwords.
 // Admin logins live in Firebase Authentication instead.
 function publicCompanies() {
+  // While the temporary old-password login is in use (nobody signed in to Firebase), keep it so the admin isn't locked out.
+  if(!fbAuth.currentUser) return companies;
   return companies.map(function(c){ var o = {}; for(var k in c) if(k !== 'password') o[k] = c[k]; return o; });
 }
 function saveToFirebase() {
@@ -1186,9 +1188,10 @@ function showAdminScreen() {
   // Load latest from Firebase before showing admin
   loadFromFirebase(function() {
     // Older versions kept login passwords in the public data document: remove them once.
-    var hadPw = companies.some(function(c){ return 'password' in c; });
-    companies.forEach(function(c){ delete c.password; });
-    if(hadPw && fbAuth.currentUser) saveToFirebase();
+    if(fbAuth.currentUser && companies.some(function(c){ return 'password' in c; })) {
+      companies.forEach(function(c){ delete c.password; });
+      saveToFirebase();
+    }
     renderAdminProducts(); renderCompanyList(); loadAdminRates();
   });
 }
@@ -1242,6 +1245,17 @@ function doLogin() {
     });
   }).catch(function(e) {
     var c = e && e.code || '';
+    // Temporary: until a Firebase admin login is set up, the old company password still works.
+    // It stops working by itself once an admin saves while signed in (passwords are then removed).
+    if(c !== 'not-admin' && c !== 'auth/too-many-requests' && c !== 'auth/network-request-failed') {
+      loadFromFirebase(function() {
+        var co = null;
+        for(var i=0;i<companies.length;i++) if(companies[i].password && (companies[i].email||'').toLowerCase()===email && companies[i].password===pass) { co = companies[i]; break; }
+        if(co) { currentCo = co; document.getElementById('lPass').value = ''; hide('loginScreen'); showAdminScreen(); }
+        else { err.textContent = 'Invalid email or password'; err.style.display = 'block'; }
+      });
+      return;
+    }
     err.textContent = c==='not-admin' || c==='permission-denied' ? 'This account has no admin access'
       : c==='auth/too-many-requests' ? 'Too many attempts. Try again in a few minutes'
       : c==='auth/network-request-failed' ? 'No connection. Try again'
