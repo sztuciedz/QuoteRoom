@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RenoCalc – Bathroom Renovation Cost Estimator | Free Online Quote</title>
+<title>QuoteRoom – Bathroom Renovation Cost Estimator | Free Online Quote</title>
 <meta name="description" content="Free bathroom renovation cost estimator. Calculate tiles, fixtures, plumbing, electrical and labour in minutes. Get a detailed estimation quote online — no registration required.">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -244,6 +244,10 @@ input::placeholder, textarea::placeholder { color: #555; }
 .plan-info { font-size:11px; color:#888; line-height:1.55; }
 .plan-info b { color:#d4a847; }
 .plan-info.warn { color:#e8c675; }
+.lay-inline { grid-column:1 / -1; }
+.lay-head { font-size:12px; color:#d4a847; font-weight:600; letter-spacing:.02em; }
+.lay-head span { color:#777; font-weight:400; }
+.lay-inline:empty { display:none; }
 .lay-box { display:flex; flex-direction:column; gap:8px; background:#141414; border:1px solid #262626; border-radius:10px; padding:12px 14px; }
 .lay-box .plan-chip { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
 .lay-ico { display:inline-block; width:18px; height:12px; border:1px solid currentColor; opacity:.85; background-repeat:repeat; }
@@ -285,7 +289,7 @@ input::placeholder, textarea::placeholder { color: #555; }
 <div id="landingScreen" class="active">
 
   <nav class="land-nav">
-    <div class="land-logo">RenoCalc</div>
+    <div class="land-logo">QuoteRoom</div>
     <div class="land-nav-right">
       <button class="btn-outline" onclick="showLogin()">Staff Login</button>
       <button class="btn-hero" style="padding:9px 20px;font-size:13px;border-radius:6px" onclick="startCalc()">Get a Free Estimate →</button>
@@ -354,7 +358,7 @@ input::placeholder, textarea::placeholder { color: #555; }
   </div>
 
   <div class="land-footer">
-    <p>© 2025 RenoCalc · Professional Bathroom Renovations</p>
+    <p>© 2025 QuoteRoom · Professional Bathroom Renovations</p>
     <p style="margin-top:6px;font-size:11px">Bathroom renovation cost estimator — tiles, sanitaryware, plumbing, electrical, labour</p>
   </div>
 
@@ -381,7 +385,7 @@ input::placeholder, textarea::placeholder { color: #555; }
 <div id="calcScreen" class="screen">
 
   <div id="topBar">
-    <div class="topBar-logo">RenoCalc</div>
+    <div class="topBar-logo">QuoteRoom</div>
     <div class="topBar-right">
       <div class="total-box">
         <div class="amt" id="topTotal">£0</div>
@@ -1288,7 +1292,6 @@ function renderFloorPane() {
       +'<div id="floorTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), professional fitting, subfloor preparation and 6mm cement backer boards.</div>'
       +'<div id="floorLvtNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> LVT (+10% for cuts &amp; waste), professional fitting and 3mm plywood subfloor preparation.</div>'
       +'<div class="prod-grid" id="grid_floor_active"></div>'
-      +'<div id="layoutFloor"></div>'
     +'</div>';
   // restore category if already selected
   if(floorCategory) selectFloorCat(floorCategory, true);
@@ -1400,8 +1403,11 @@ function renderProductGrid(cat, gridId) {
         +'Details &#x2197;</button>';
     }
     html += '</div></div>';
+    // laying pattern picker right under the selected tile (full grid width)
+    if(s && !isOther && (floorMode || wallMode) && !tileIsPanel(p, cat)) html += '<div class="lay-inline" id="'+(floorMode ? 'layoutFloor' : 'layoutWall')+'"></div>';
   }
   container.innerHTML = html;
+  if(floorMode || wallMode) renderLayoutPickers();
 }
 
 function pgFloorClick(ev, el) {
@@ -1540,7 +1546,6 @@ function renderWallPane() {
         + '<div id="wallTilesNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> tiles (+10% for cuts &amp; waste), adhesive, grout and professional tiling.</div>'
         + '<div id="wallPanelsNote" class="price-note" style="display:none">&#9432; <b>The price includes:</b> panels (+10% waste), trims, adhesive, finishing accessories and professional fitting.</div>'
         + '<div class="prod-grid" id="grid_wall_active"></div>'
-        + '<div id="layoutWall"></div>'
         + '<div id="accentSection"></div>'
       + '</div>'
     + '</div>';
@@ -1891,16 +1896,8 @@ var FINISHES = [
 ];
 function finishInfo(id){ for(var i=0;i<FINISHES.length;i++) if(FINISHES[i].id===id) return FINISHES[i]; return null; }
 function finishDot(id){ var f=finishInfo(id); return f ? '<span title="'+f.label+'" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+f.color+';border:1px solid #555;vertical-align:middle;margin-right:5px"></span>' : ''; }
-function finishVisible(p, isSelected){ return isSelected || !brassFinish || !p.finish || p.finish===brassFinish; }
-function setBrassFinish(id){ brassFinish = (brassFinish===id ? '' : id); renderUnitsPane(); if(typeof v3Schedule==='function') v3Schedule(); }
-function renderFinishBar(){
-  var h='<div style="margin:0 0 16px"><div class="sec-title" style="margin-bottom:8px">Match your brassware finish</div><div style="display:flex;flex-wrap:wrap;gap:8px">';
-  h+='<button onclick="setBrassFinish(\'\')" style="padding:7px 12px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid '+(!brassFinish?'#d4a847':'#333')+';background:'+(!brassFinish?'rgba(212,168,71,0.12)':'#1a1a1a')+';color:'+(!brassFinish?'#d4a847':'#999')+'">All finishes</button>';
-  FINISHES.forEach(function(f){ var on=brassFinish===f.id;
-    h+='<button onclick="setBrassFinish(\''+f.id+'\')" style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid '+(on?'#d4a847':'#333')+';background:'+(on?'rgba(212,168,71,0.12)':'#1a1a1a')+';color:'+(on?'#d4a847':'#999')+'"><span style="width:12px;height:12px;border-radius:50%;background:'+f.color+';border:1px solid #555"></span>'+f.label+'</button>'; });
-  h+='</div><div style="font-size:10px;color:#555;margin-top:6px">Pick a finish to see matching showers, taps, toilet flush plates and shower screens.</div></div>';
-  return h;
-}
+// The finish filter was removed: every product is always shown (brassFinish only tints the 3D preview for ready-made styles)
+function finishVisible(p, isSelected){ return true; }
 
 function renderUnitsPane() {
   var pane = document.getElementById('pane3');
@@ -1911,7 +1908,7 @@ function renderUnitsPane() {
     + '<div class="divider"></div>'
     + '<div class="price-note">'
       + '&#9432; <b>The price includes:</b> the product, professional installation, plumbing connection and all fittings. <b>£</b> budget · <b>££</b> mid-range · <b>£££</b> premium. Once you pick an item you see exactly what it adds to your estimate.'
-    + '</div>' + renderFinishBar();
+    + '</div>';
 
   UNIT_CATS.forEach(function(cat) {
     var isOpen = unitsOpenCat === cat.id;
@@ -2014,7 +2011,6 @@ function handleTapToggle(group, id) {
   if(!already) {
     var p = findProd('units_taps', id); if(!p) return;
     sel['units_taps'][id] = {id:p.id, name:p.name, brand:p.brand||'', unit:'pcs', price:p.price, install:p.install||0, qty:1, isOther:false};
-    if(p.finish && !brassFinish) brassFinish = p.finish;
   }
   renderUnitsPane();
   recalc();
@@ -2052,7 +2048,6 @@ function handleUnitToggle(cat, id) {
     var p = findProd(cat, id); if(!p) return;
     sel[cat][id] = {id:p.id, name:p.name, brand:p.brand||'', unit:'pcs',
       price:p.price, install:p.install||0, qty:1, isOther:!!p.isOther};
-    if(p.finish && !brassFinish && (cat==='units_shower'||cat==='units_toilet'||cat==='units_enclosure')) brassFinish = p.finish;
   }
   renderUnitsPane();
   recalc();
@@ -2095,7 +2090,7 @@ var HERRING_LABOUR = 1.4, HERRING_WASTE = 1.2;
 function itemIsHerring(c, it) {
   if(!it || it.isOther || typeof tileEffLayout!=='function') return false;
   var pr = findProd(c, it.accent ? it.pid : it.id); if(!pr) return false;
-  return tileEffLayout(pr, c, tileLayout[c.indexOf('floor_')===0 ? 'floor' : 'wall']).pattern==='herring';
+  return tileEffLayout(pr, c, tileLayout[c.indexOf('floor_')===0 ? 'floor' : (it.accent ? 'accent' : 'wall')]).pattern==='herring';
 }
 function syncAreaItem(c, it, a) {
   if(it.labourBase===undefined) it.labourBase = it.labour;
@@ -2560,7 +2555,7 @@ function buildEmailHTML() {
 
   var html = '<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;padding:20px;color:#333">'
     + '<div style="background:#1a1a1a;padding:24px;border-radius:8px;margin-bottom:24px">'
-      + '<h1 style="color:#d4a847;margin:0 0 4px;font-size:22px">RenoCalc — New Enquiry</h1>'
+      + '<h1 style="color:#d4a847;margin:0 0 4px;font-size:22px">QuoteRoom — New Enquiry</h1>'
       + '<p style="color:#999;margin:0;font-size:14px">Bathroom renovation estimate request</p>'
     + '</div>'
     + '<div style="background:#f9f9f9;border:1px solid #eee;border-radius:8px;padding:20px;margin-bottom:20px">'
@@ -2595,7 +2590,7 @@ function buildEmailHTML() {
         : '<div style="display:flex;justify-content:space-between"><span style="color:#d4a847;font-weight:700;font-size:18px">TOTAL</span><span style="color:#d4a847;font-weight:700;font-size:22px">£'+Math.round(t.gross)+'</span></div>'
       )
     + '</div>'
-    + '<p style="color:#999;font-size:12px;margin-top:16px;text-align:center">This estimate was generated via RenoCalc · sztuciedz.github.io/QuoteRoom</p>'
+    + '<p style="color:#999;font-size:12px;margin-top:16px;text-align:center">This estimate was generated via QuoteRoom · sztuciedz.github.io/QuoteRoom</p>'
     + '</body></html>';
   return html;
 }
@@ -2706,7 +2701,7 @@ function sendContact() {
   var payload = {
     access_key: '10bd3168-43da-44d7-bdec-efc30638095b',
     subject:    'New Enquiry - '+name+' - \xa3'+Math.round(t.gross),
-    from_name:  'RenoCalc',
+    from_name:  'QuoteRoom',
     name:       name,
     phone:      phone,
     email:      email,
@@ -3125,7 +3120,7 @@ function exportPDF() {
   var date=new Date().toLocaleDateString('en-GB');
   var qNo='EST-'+Date.now().toString().slice(-6);
   var cfg=t.cfg;
-  var coName=companies[0]?companies[0].name:'RenoCalc';
+  var coName=companies[0]?companies[0].name:'QuoteRoom';
   var scopeLabel = wallScope==='all'?'All Walls':wallScope==='half'?'Half + Wet Area':wallScope==='wet'?'Wet Area Only':'';
   var wallSuffix = scopeLabel ? ' ('+scopeLabel+')' : '';
   var catNames={floor_tiles:'Floor – Tiles',floor_lvt:'Floor – LVT',wall_tiles:'Walls – Tiles'+wallSuffix,wall_panels:'Walls – Panels'+wallSuffix,units_toilet:'Toilet',units_shower:'Shower',units_enclosure:'Shower Enclosure',units_bath:'Bath',units_basin:'Basin & Vanity',units_taps:'Taps & Brassware',electrical_lighting:'LED Mirrors & Lighting',electrical_heating:'Underfloor Heating',electrical_ventilation:'Ventilation',electrical_shaving:'Shaving Point',ceiling:'Ceiling',wall_finish:'Wall Plaster & Paint',finishes:'Finishes'};
@@ -3430,7 +3425,7 @@ var roomPlan = { accentTile:'', accentWalls:{}, fixWall:{ bath:'', enclosure:'',
 
 // ── Tile laying pattern & grout colour (floor / walls) ──
 // pattern: '' auto | straight | brick | herring · orient: '' auto | h | v · grout: '' auto | key of GROUT
-var tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' } };
+var tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' }, accent:{ pattern:'', orient:'', grout:'' } };
 var GROUT = { white:{ c:'#f2f0ec', n:'White' }, light:{ c:'#c9c6c0', n:'Light grey' }, mid:{ c:'#8f8c87', n:'Mid grey' }, charcoal:{ c:'#3b3b3b', n:'Charcoal' }, black:{ c:'#161616', n:'Black' } };
 var LAY_NAME = { straight:'straight', brick:'brick bond', herring:'herringbone' };
 function tileDims(p) { // [long, short] in metres, read from the product name
@@ -3438,7 +3433,7 @@ function tileDims(p) { // [long, short] in metres, read from the product name
   if(!m) return null; var a = +m[1]/1000, b = +m[2]/1000;
   return [Math.max(a,b), Math.min(a,b)];
 }
-function tileIsPanel(p, kind) { return kind==='wall_panels' || /slatted|acoustic/i.test((p&&p.name)||''); }
+function tileIsPanel(p, kind) { return kind==='wall_panels'; }
 // Herringbone only for small, clearly rectangular tiles (metro, plank tiles, parquet-style LVT):
 // large formats such as 600x600, 300x600 or 600x1200 never get it
 function herringAllowed(p, kind) {
@@ -3462,6 +3457,7 @@ function tileEffLayout(p, kind, lay) {
   return { pattern:pat, orient:orient, grout: GROUT[lay.grout] ? lay.grout : '' };
 }
 function layoutSurfaceProd(surface) { // the main product the picker applies to
+  if(surface==='accent') { var ap = accentActive() ? findProd('wall_tiles', roomPlan.accentTile) : null; return ap ? { p:ap, kind:'wall_tiles' } : null; }
   var cats = surface==='floor' ? ['floor_tiles','floor_lvt'] : ['wall_tiles','wall_panels'];
   for(var i=0;i<cats.length;i++) {
     var o = sel[cats[i]]||{}, k = Object.keys(o).filter(function(x){ return x!=='accent'; })[0];
@@ -3476,25 +3472,25 @@ function setTileLayout(surface, field, val) {
 }
 function layoutSummaryText() {
   var parts = [];
-  ['floor','wall'].forEach(function(sf){
+  ['floor','wall','accent'].forEach(function(sf){
     var sp = layoutSurfaceProd(sf); if(!sp || sp.p.isOther || tileIsPanel(sp.p, sp.kind)) return;
     var e = tileEffLayout(sp.p, sp.kind, tileLayout[sf]), t = LAY_NAME[e.pattern];
-    if(tileIsRect(sp.p) && e.pattern!=='herring') t += sf==='wall' ? (e.orient==='v' ? ', vertical' : ', horizontal') : (e.orient==='v' ? ', along wall B' : ', along wall A');
+    if(tileIsRect(sp.p) && e.pattern!=='herring') t += sf!=='floor' ? (e.orient==='v' ? ', vertical' : ', horizontal') : (e.orient==='v' ? ', along wall B' : ', along wall A');
     if(e.grout && sp.kind!=='floor_lvt') t += ', ' + GROUT[e.grout].n.toLowerCase() + ' grout';
-    parts.push((sf==='floor' ? 'Floor: ' : 'Walls: ') + t);
+    parts.push((sf==='floor' ? 'Floor: ' : sf==='wall' ? 'Walls: ' : 'Accent: ') + t);
   });
   return parts.join(' · ');
 }
-function renderLayoutPickers() { renderLayoutPicker('floor'); renderLayoutPicker('wall'); }
+function renderLayoutPickers() { renderLayoutPicker('floor'); renderLayoutPicker('wall'); renderLayoutPicker('accent'); }
 function renderLayoutPicker(surface) {
-  var box = document.getElementById(surface==='floor' ? 'layoutFloor' : 'layoutWall'); if(!box) return;
+  var box = document.getElementById({ floor:'layoutFloor', wall:'layoutWall', accent:'layoutAccent' }[surface]); if(!box) return;
   var sp = layoutSurfaceProd(surface);
   if(!sp || sp.p.isOther || tileIsPanel(sp.p, sp.kind)) { box.innerHTML = ''; return; }
   var lay = tileLayout[surface], e = tileEffLayout(sp.p, sp.kind, lay), fn = "setTileLayout('"+surface+"',";
   function chip(field, val, label, on, title) {
     return '<button type="button" class="plan-chip'+(on?' on':'')+'"'+(title?' title="'+title+'"':'')+' onclick="'+fn+"'"+field+"','"+val+"')\">"+label+'</button>';
   }
-  var h = '<div class="sec-title" style="margin-top:24px">Laying pattern <span style="color:#666;text-transform:none;letter-spacing:0">(shown in the 3D preview)</span></div><div class="lay-box">'
+  var h = '<div class="lay-box"><div class="lay-head">Laying pattern'+(surface==='accent' ? ' for the accent tile' : '')+' <span>&middot; '+sp.p.name+'</span></div>'
     + '<div class="plan-label">Pattern</div><div class="plan-chips">'
     + chip('pattern','straight','<span class="lay-ico lay-straight"></span>Straight', e.pattern==='straight')
     + chip('pattern','brick','<span class="lay-ico lay-brick"></span>Brick bond', e.pattern==='brick', 'Each row offset by half a tile');
@@ -3502,8 +3498,8 @@ function renderLayoutPicker(surface) {
   h += '</div>';
   if(tileIsRect(sp.p) && e.pattern!=='herring') {
     h += '<div class="plan-label">Direction</div><div class="plan-chips">'
-      + chip('orient','h', surface==='wall' ? 'Horizontal' : 'Along wall A', e.orient==='h')
-      + chip('orient','v', surface==='wall' ? 'Vertical' : 'Along wall B', e.orient==='v') + '</div>';
+      + chip('orient','h', surface!=='floor' ? 'Horizontal' : 'Along wall A', e.orient==='h')
+      + chip('orient','v', surface!=='floor' ? 'Vertical' : 'Along wall B', e.orient==='v') + '</div>';
   }
   if(sp.kind!=='floor_lvt') {
     h += '<div class="plan-label">Grout colour</div><div class="plan-chips">' + chip('grout','','Auto', !e.grout, 'Matched to the tile');
@@ -3619,8 +3615,8 @@ function planSummaryText() {
   return t;
 }
 function renderPlanSections() {
-  renderLayoutPickers();
   renderAccentSection();
+  renderLayoutPickers();
   renderPlacementSection();
 }
 function renderAccentSection() {
@@ -3637,7 +3633,8 @@ function renderAccentSection() {
   if(on && it) h += '<div class="plan-info">Accent walls are tiled full height: <b>'+it.area.toFixed(2)+' m&sup2;</b> &middot; <b>+'+fmt(lineGross(it))+'</b> incl. fitting &amp; VAT. Your main '+(wallCategory==='panels'?'panels cover':'tile covers')+' the rest of the chosen area ('+getMainWallArea().toFixed(2)+' m&sup2;).</div>';
   else if(roomPlan.accentTile) h += '<div class="plan-info">Pick at least one wall for the accent tile.</div>';
   else h += '<div class="plan-info">Choose a second tile for one or more walls, for example behind the bath or the vanity. It shows in the 3D preview straight away.</div>';
-  box.innerHTML = h + '</div></div>';
+  box.innerHTML = h + '</div></div>' + (on ? '<div id="layoutAccent" style="margin-top:12px"></div>' : '');
+  renderLayoutPicker('accent');
 }
 function renderPlacementSection() {
   var box = document.getElementById('placeSection'); if(!box) return;
@@ -4058,7 +4055,7 @@ function v3StateFromSel() {
   var acc = sel['wall_tiles'] && sel['wall_tiles']['accent'];
   st.accent = acc ? { p: findProd('wall_tiles', acc.pid), walls: {} } : null;
   if(st.accent) accentLetters().forEach(function(k){ st.accent.walls[PLAN_KEY[k]] = true; });
-  st.layFloor = tileLayout.floor; st.layWall = tileLayout.wall;
+  st.layFloor = tileLayout.floor; st.layWall = tileLayout.wall; st.layAccent = tileLayout.accent;
   st.fixWall = {}; Object.keys(roomPlan.fixWall).forEach(function(k){ if(roomPlan.fixWall[k]) st.fixWall[k] = PLAN_KEY[roomPlan.fixWall[k]]; });
   st.letters = true;
   st.floor = first('floor_tiles'); st.floorKind = 'floor_tiles';
@@ -4073,7 +4070,8 @@ function v3StateFromSel() {
   st.mirror = null;
   Object.keys(sel['electrical_lighting']||{}).forEach(function(k){ var p=findProd('electrical_lighting',k); if(p && !p.isOther) st.mirror = p; });
   st.fan = Object.keys(sel['electrical_ventilation']||{}).length > 0;
-  st.finish = brassFinish || '';
+  // 3D metal finish follows what is selected (shower, then taps, then toilet), else the style's finish
+  st.finish = (st.shower&&st.shower.finish) || (st.taps.basin&&st.taps.basin.finish) || (st.taps.bath&&st.taps.bath.finish) || (st.toilet&&st.toilet.finish) || brassFinish || '';
   return st;
 }
 function v3StateFromStyle(sp) {
@@ -4094,7 +4092,7 @@ function v3StateFromStyle(sp) {
 }
 function v3Sig(st) {
   function id(p){ return p ? p.id+':'+(p.name||'').length : '-'; }
-  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish, st.accent&&st.accent.p ? st.accent.p.id+JSON.stringify(st.accent.walls) : '', JSON.stringify(st.fixWall||{}), JSON.stringify([st.layFloor||'', st.layWall||''])].join('|');
+  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish, st.accent&&st.accent.p ? st.accent.p.id+JSON.stringify(st.accent.walls) : '', JSON.stringify(st.fixWall||{}), JSON.stringify([st.layFloor||'', st.layWall||'', st.layAccent||''])].join('|');
 }
 
 // ── Materials ──
@@ -4284,25 +4282,48 @@ function v3BuildBasin(T, p, st, M, tap) {
   }
   return g;
 }
+// Toilet model read from the product name: wall hung / back-to-wall pan (concealed cistern) / close coupled,
+// back-to-wall (flush to the wall) or open back, round or square bowl, standard or short projection
 function v3BuildToilet(T, p, st, M) {
   var n = (p.name||'').toLowerCase(), g = new T.Group(), sw = p._w || 0.8, cx = sw/2, fin = M.metal(v3ItemFinish(p, st));
-  var concealed = /back to wall toilet pan|btw pan|back to wall pan|pan \+/.test(n) && !/close coupled/.test(n);
-  var z0 = 0;
-  if(concealed) {
+  var wallHung = /wall hung|5 in 1|solido/.test(n);
+  var concealed = wallHung || (/back to wall toilet pan|btw pan|back to wall pan|pan \+/.test(n) && !/close coupled/.test(n));
+  var btw = concealed || /back to wall|btw/.test(n);
+  var round = /round|toreno|turin|venice/.test(n), shortP = /short projection|compact/.test(n), tall = /metro/.test(n);
+  var z0, panD, seatY = 0.42, bowlY = 0.36;
+  if(concealed) { // boxed-in cistern with a flush plate
     g.add(v3Box(T,sw,1.0,0.22,M.boxing,cx,0.5,0.11));
     g.add(v3Box(T,sw,0.03,0.24,M.boxing,cx,1.015,0.12));
-    g.add(v3Box(T,0.22,0.15,0.01,fin,cx,0.86,0.225));
-    z0 = 0.22;
-  } else {
-    g.add(v3Box(T,0.38,0.36,0.17,M.ceramic,cx,0.6,0.1));
-    g.add(v3Box(T,0.4,0.025,0.19,M.ceramic,cx,0.79,0.1));
-    g.add(v3Cyl(T,0.022,0.022,0.012,fin,cx,0.806,0.1));
-    z0 = 0.15;
+    if(round) { var pl = v3Cyl(T,0.07,0.07,0.01,fin,cx,0.86,0.225,32); pl.rotation.x = Math.PI/2; g.add(pl); }
+    else g.add(v3Box(T,0.22,0.15,0.01,fin,cx,0.86,0.225));
+    z0 = 0.22; panD = shortP ? 0.46 : 0.52;
+  } else { // close-coupled cistern
+    var ch = tall ? 0.42 : 0.36, cy = 0.44 + ch/2;
+    if(round) {
+      var cs = v3Cyl(T,0.19,0.19,ch,M.ceramic,cx,cy,0.1,32); cs.scale.z = 0.5; g.add(cs);
+      var lid = v3Cyl(T,0.2,0.2,0.025,M.ceramic,cx,cy+ch/2+0.012,0.1,32); lid.scale.z = 0.52; g.add(lid);
+    } else {
+      g.add(v3Box(T,0.38,ch,0.17,M.ceramic,cx,cy,0.1));
+      g.add(v3Box(T,0.4,0.025,0.19,M.ceramic,cx,cy+ch/2+0.012,0.1));
+    }
+    g.add(v3Cyl(T,0.022,0.022,0.012,fin,cx,cy+ch/2+0.03,0.1));
+    z0 = 0.17; panD = shortP ? 0.44 : 0.5;
   }
-  var base = v3Cyl(T,0.13,0.11,0.38,M.ceramic,cx,0.19,z0+0.24); base.scale.z = 1.45; g.add(base);
-  var bowl = v3Cyl(T,0.185,0.15,0.08,M.ceramic,cx,0.36,z0+0.3); bowl.scale.z = 1.32; g.add(bowl);
-  var seat = v3Cyl(T,0.19,0.19,0.03,M.white,cx,0.415,z0+0.3); seat.scale.z = 1.32; g.add(seat);
-  if(!concealed) g.add(v3Box(T,0.34,0.12,0.06,M.ceramic,cx,0.28,z0));
+  var zc = z0 + panD/2, hang = wallHung ? 0.26 : 0;
+  if(round) {
+    var sz = panD/0.36;
+    if(!wallHung) { var base = v3Cyl(T,0.13,0.11,bowlY,M.ceramic,cx,bowlY/2,zc,32); base.scale.z = sz*0.85; g.add(base); }
+    else { var body = v3Cyl(T,0.17,0.13,0.14,M.ceramic,cx,0.3,zc,32); body.scale.z = sz; g.add(body); }
+    var bowl = v3Cyl(T,0.185,0.17,0.08,M.ceramic,cx,bowlY+0.02,zc,40); bowl.scale.z = sz; g.add(bowl);
+    var seat = v3Cyl(T,0.19,0.19,0.03,M.white,cx,seatY,zc,40); seat.scale.z = sz; g.add(seat);
+    if(btw && !wallHung) g.add(v3Box(T,0.26,bowlY,panD*0.5,M.ceramic,cx,bowlY/2,z0+panD*0.25)); // closed back, flush to the wall
+  } else {
+    if(!wallHung) g.add(v3Box(T, btw ? 0.34 : 0.24, bowlY, btw ? panD*0.94 : panD*0.6, M.ceramic, cx, bowlY/2, btw ? z0+panD*0.47 : zc+0.02));
+    else g.add(v3Box(T,0.34,0.14,panD*0.96,M.ceramic,cx,0.3,zc));
+    g.add(v3Box(T,0.36,0.08,panD,M.ceramic,cx,bowlY+0.02,zc));
+    g.add(v3Box(T,0.37,0.03,panD*0.98,M.white,cx,seatY,zc));
+  }
+  if(!btw && !round) g.add(v3Box(T,0.3,0.12,0.06,M.ceramic,cx,0.28,z0)); // visible soil pipe
   return g;
 }
 function v3BuildMirror(T, p, st, M, w) {
@@ -4469,7 +4490,7 @@ function v3BuildScene(R, st) {
   var lay = v3Layout(st);
   var ws = st.wall ? v3Spec(st.wall, st.wallKind, st.layWall) : null, wt = ws ? v3SurfaceTex(T, ws) : null;
   var wmat = wt ? new T.MeshStandardMaterial({map:wt.tex, roughness:wt.rough, metalness:wt.metal}) : null;
-  var at = (st.accent && st.accent.p) ? v3SurfaceTex(T, v3Spec(st.accent.p, 'wall_tiles', st.layWall)) : null;
+  var at = (st.accent && st.accent.p) ? v3SurfaceTex(T, v3Spec(st.accent.p, 'wall_tiles', st.layAccent)) : null;
   var amat = at ? new T.MeshStandardMaterial({map:at.tex, roughness:at.rough, metalness:at.metal}) : null;
   function piece(wall, s0, s1, y0, y1, mat, off, tx) {
     if(s1-s0 < 0.005 || y1-y0 < 0.005) return;
@@ -4766,7 +4787,7 @@ function applyStyleState(st) {
   });
   brassFinish = st.finish || '';
   roomPlan.accentTile = ''; roomPlan.accentWalls = {};
-  tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' } };
+  tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' }, accent:{ pattern:'', orient:'', grout:'' } };
 }
 
 // Price a style for the current room without changing the client's selections
