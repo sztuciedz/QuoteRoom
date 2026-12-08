@@ -4192,6 +4192,12 @@ function v3StateFromStyle(sp) {
   st.mirror = sp.mirror ? findProd('electrical_lighting', sp.mirror) : null;
   st.fan = (sp.extras||[]).indexOf('ev1') >= 0;
   st.finish = sp.finish || '';
+  if(sp.accent && findProd('wall_tiles', sp.accent.tile)) {
+    st.accent = { p: findProd('wall_tiles', sp.accent.tile), walls: {} };
+    sp.accent.walls.forEach(function(k){ st.accent.walls[PLAN_KEY[k]] = true; });
+  }
+  if(sp.layout) { st.layFloor = sp.layout.floor; st.layWall = sp.layout.wall; st.layAccent = sp.layout.accent; }
+  st.fixWall = {}; Object.keys(sp.fixWall||{}).forEach(function(k){ st.fixWall[k] = PLAN_KEY[sp.fixWall[k]]; });
   return st;
 }
 function v3Sig(st) {
@@ -4926,17 +4932,18 @@ var STYLE_PACKS = [
     units:{units_toilet:'ut10', units_bath:'ub9', units_shower:'us7', units_enclosure:'ue8', units_basin:'bn1'},
     taps:{basin:'tp6', bath:'tp13'}, mirror:'el5', extras:['eh1','ev1'],
     items:['White marble floor, polished onyx walls (all walls)','Freestanding bath + brass filler, brass shower pack','Frameless brass wetroom screen, fluted oak vanity','Brass-flush toilet, round brass LED mirror, underfloor heating'] },
-  { id:'sage_natural', name:'Sage & Brass', finish:'brass',
-    desc:'Trend-led sage green panelled tiles with soft stone and brushed brass.',
-    wallScope:'half', floor:'ft6', wall:'wt11',
-    units:{units_toilet:'ut10', units_bath:'ub5', units_shower:'us6', units_enclosure:'ue5', units_basin:'bn5'},
-    taps:{basin:'tp6', bath:'tp13'}, mirror:'el5', extras:['ev1'],
-    items:['Light stone floor, sage shaker-style walls','Bath with brass filler + separate brass shower and screen','Gloss white wall-hung vanity, brass tap','Brass-flush toilet, round brass LED mirror, extractor fan'] },
+  { id:'oak_concrete', name:'Oak & Concrete', finish:'chrome',
+    desc:'Warm vertical oak-look walls, dark concrete feature walls and a white marble floor.',
+    wallScope:'all', floor:'ft1', wall:'wt12',
+    accent:{ tile:'wt8', walls:['A','B'] }, layout:{ wall:{ pattern:'brick', orient:'v' } },
+    units:{units_toilet:'ut7', units_shower:'us1', units_enclosure:'ue7', units_basin:'bn5'},
+    taps:{basin:'tp4'}, mirror:'el7', extras:['ev1'],
+    items:['White marble floor, oak-effect walls laid vertically in a brick bond','Dark grey concrete feature walls A and B','Black wetroom screen, chrome thermostatic shower','White wall-hung vanity, black tap, round close-coupled toilet, LED mirror, extractor fan'] },
   { id:'compact_budget', name:'Compact & Budget', finish:'chrome',
     desc:'Smart choices for small bathrooms and en-suites without overspending.',
     wallScope:'wet', floor:'ft11', wall:'wt2',
     units:{units_toilet:'ut4', units_shower:'us1', units_enclosure:'ue1', units_basin:'bn10'},
-    taps:{basin:'tp1'}, mirror:'el3', extras:['ev1'],
+    taps:{basin:'tp1'}, mirror:'el3', extras:['ev1'], fixWall:{ basin:'A', toilet:'D' },
     items:['Light grey concrete floor, white marble-effect tiles in the wet area','800x800 quadrant enclosure with tray, chrome shower','Compact wall-hung basin, chrome tap','Rimless back-to-wall toilet, LED mirror, extractor fan'] }
 ];
 var styleThumbs = {}, styleThumbSig = '', styleThumbTimer = null;
@@ -4974,6 +4981,12 @@ function applyStyleState(st) {
   brassFinish = st.finish || '';
   roomPlan.accentTile = ''; roomPlan.accentWalls = {};
   tileLayout = { floor:{ pattern:'', orient:'', grout:'' }, wall:{ pattern:'', orient:'', grout:'' }, accent:{ pattern:'', orient:'', grout:'' } };
+  if(st.accent && findProd('wall_tiles', st.accent.tile)) { // feature walls in a second tile
+    roomPlan.accentTile = st.accent.tile; st.accent.walls.forEach(function(k){ roomPlan.accentWalls[k] = true; });
+  }
+  Object.keys(st.layout||{}).forEach(function(sf){ Object.assign(tileLayout[sf], st.layout[sf]); });
+  roomPlan.fixWall = { bath:'', enclosure:'', basin:'', toilet:'' };
+  Object.keys(st.fixWall||{}).forEach(function(k){ roomPlan.fixWall[k] = st.fixWall[k]; });
   if(typeof listOpen!=='undefined') listOpen = {};
 }
 
