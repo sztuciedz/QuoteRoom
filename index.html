@@ -569,6 +569,7 @@ input::placeholder, textarea::placeholder { color: #555; }
               <option value="electrical">Electrical</option>
               <option value="ceiling">Ceiling</option>
               <option value="finishes">Finishes</option>
+              <option value="finishes_niche">Finishes — Shower Niches</option>
             </select>
           </div>
           <div class="field"><label>Unit</label><input id="np_unit" type="text" value="m²"></div>
@@ -734,6 +735,7 @@ function loadFromFirebase(callback) {
       if(hasProducts) {
         fillMissingSwatches(data.catalog, catalog);
         catalog = data.catalog;
+        ensureNiches();
         console.log('Loaded catalog from Firebase');
       } else {
         console.log('Firebase catalog empty — keeping defaults');
@@ -2048,7 +2050,7 @@ function renderUnitsPane() {
     html += '</div>';
   });
 
-  pane.innerHTML = html + '<div id="placeSection"></div>';
+  pane.innerHTML = html + renderNicheSection() + '<div id="placeSection"></div>';
   renderPlanSections();
 }
 
@@ -3366,7 +3368,8 @@ function renderAdminProducts() {
     {id:'electrical_shaving',     label:'Shaving Point'},
     {id:'ceiling',                label:'Ceiling'},
     {id:'wall_finish',            label:'Wall Plaster & Paint'},
-    {id:'finishes',               label:'Finishes'}
+    {id:'finishes',               label:'Finishes'},
+    {id:'finishes_niche',         label:'Shower Niches'}
   ];
   var container = document.getElementById('adminProdList');
   if(!container) return;
@@ -4198,6 +4201,8 @@ function v3StateFromSel() {
   st.mirror = null;
   Object.keys(sel['electrical_lighting']||{}).forEach(function(k){ var p=findProd('electrical_lighting',k); if(p && !p.isOther) st.mirror = p; });
   st.fan = Object.keys(sel['electrical_ventilation']||{}).length > 0;
+  st.niche = null;
+  Object.keys(sel['finishes']||{}).forEach(function(k){ var it = sel['finishes'][k]; if(it && it.niche) { var p = findProd('finishes_niche', k); if(p) st.niche = {p:p, wall:PLAN_KEY[it.wall]||'back'}; } });
   st.spots = (sel['electrical_lighting'] && sel['electrical_lighting']['spotlights']) ? (+sel['electrical_lighting']['spotlights'].qty||0) : 0;
   // 3D metal finish follows what is selected (shower, then taps, then toilet), else the style's finish
   st.finish = (st.shower&&st.shower.finish) || (st.taps.basin&&st.taps.basin.finish) || (st.taps.bath&&st.taps.bath.finish) || (st.toilet&&st.toilet.finish) || brassFinish || '';
@@ -4227,11 +4232,12 @@ function v3StateFromStyle(sp) {
 }
 function v3Sig(st) {
   function id(p){ return p ? p.id+':'+(p.name||'').length : '-'; }
-  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish, st.accent&&st.accent.p ? st.accent.p.id+JSON.stringify(st.accent.walls) : '', JSON.stringify(st.fixWall||{}), JSON.stringify([st.layFloor||'', st.layWall||'', st.layAccent||''])].join('|');
+  return [st.L,st.W,st.H,id(st.floor),id(st.wall),st.scope,id(st.toilet),id(st.shower),id(st.enclosure),id(st.bath),id(st.basin),id(st.taps.basin),id(st.taps.bath),id(st.mirror),st.fan,st.finish, st.accent&&st.accent.p ? st.accent.p.id+JSON.stringify(st.accent.walls) : '', JSON.stringify(st.fixWall||{}), JSON.stringify([st.layFloor||'', st.layWall||'', st.layAccent||'']), st.niche ? st.niche.p.id+'@'+st.niche.wall : ''].join('|');
 }
 
 // ── Materials ──
-var V3_FIN = { chrome:{c:0xe4e4e4,m:1,r:0.12}, black:{c:0x1c1c1c,m:0.35,r:0.55}, brass:{c:0xcfa75e,m:1,r:0.3}, bronze:{c:0x91593a,m:1,r:0.36} };
+var V3_FIN = { chrome:{c:0xe4e4e4,m:1,r:0.12}, black:{c:0x1c1c1c,m:0.35,r:0.55}, brass:{c:0xcfa75e,m:1,r:0.3}, bronze:{c:0x91593a,m:1,r:0.36},
+  steel:{c:0xc9c9c7,m:1,r:0.34}, gunmetal:{c:0x4b4b4e,m:1,r:0.38}, copper:{c:0xb9744f,m:1,r:0.3} };
 function v3Mats(T, finish) {
   var cache = {};
   function metal(id){ id = V3_FIN[id] ? id : (finish||'chrome'); if(!cache[id]){ var f=V3_FIN[id]; cache[id]=new T.MeshStandardMaterial({color:f.c, metalness:f.m, roughness:f.r}); } return cache[id]; }
@@ -4717,6 +4723,7 @@ function v3BuildScene(R, st) {
     if(it.kind==='showerOverBath') obj = v3ShowerKit(T, it.p, M.metal(v3ItemFinish(it.p, st)), 0.3, 0.35);
     if(obj) mount(obj, pl, it.off);
   });
+  if(st.niche) { var nw = lay.walls[st.niche.wall]; if(nw) { var nz = v3NichePlace(st.niche.p, lay, st.niche.wall); var ng = v3BuildNiche(T, st.niche.p, M); ng.position.y = nz.y; mount(ng, {wall:st.niche.wall, s0:nz.s}); ng.position.y = nz.y; } }
   if(st.fan) { var fan = new T.Group(); fan.add(v3Box(T,0.18,0.18,0.03,M.white,0.09,0,0.015)); fan.add(v3Cyl(T,0.05,0.05,0.01,M.dark,0.09,0,0.032)); fan.children[1].rotation.x=Math.PI/2; fan.position.y = H-0.25; mount(fan, {wall:'back', s0:Math.max(0.1, L/2-0.09)}); fan.position.y = H-0.25; }
   // lights
   // Lighting: soft key light for the shadows, warm ceiling downlights (like the spotlights in the quote)
@@ -5086,6 +5093,120 @@ function applyStyle(id) {
   showToast(d.floor>0 ? 'Style "'+st.name+'" applied - '+fmt(recalc().gross)+'. Swap any item in the next steps.' : 'Style "'+st.name+'" applied. Enter your room size to see the price.');
   if(!V3.open) v3ToggleOpen();
   var vz = document.getElementById('viz3d'); if(vz && vz.scrollIntoView && window.innerWidth < 1100) vz.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ── Shower niches (Units step, under the shower): ready-made stainless steel niches, the client picks the wall ──
+// Product range lives in the catalogue (Admin → Products → Shower Niches); these are the starting set.
+var NICHE_IMG = 'https://images.victorianplumbing.co.uk/products/';
+var NICHE_DEFAULTS = [
+  {id:'ni1', name:'Arezzo 305 x 305 Square Shower Niche - Brushed Steel', brand:'Arezzo', price:99.95, install:150, nw:305, nh:305, fin:'steel', slug:'arezzo-305-x-305-square-shower-niche-brushed-steel', file:'az3030bs_l3.png', desc:'305x305x110mm · Stainless steel 304'},
+  {id:'ni2', name:'Arezzo 305 x 305 Square Shower Niche - Matt Black', brand:'Arezzo', price:99.95, install:150, nw:305, nh:305, fin:'black', slug:'arezzo-305-x-305-square-shower-niche-matt-black', file:'az3030mb_l4.png', desc:'305x305x110mm · Matt black'},
+  {id:'ni3', name:'Arezzo 305 x 305 Square Shower Niche - Brushed Brass', brand:'Arezzo', price:99.95, install:150, nw:305, nh:305, fin:'brass', slug:'arezzo-305-x-305-square-shower-niche-brushed-brass', file:'az3030bb_l5.png', desc:'305x305x110mm · Brushed brass'},
+  {id:'ni4', name:'Arezzo 305 x 305 Square Shower Niche - Brushed Gunmetal', brand:'Arezzo', price:99.95, install:150, nw:305, nh:305, fin:'gunmetal', slug:'arezzo-305-x-305-square-shower-niche-brushed-gunmetal', file:'az3030bg_l2.png', desc:'305x305x110mm · Brushed gunmetal'},
+  {id:'ni5', name:'Arezzo 305 x 305 Square Shower Niche - Brushed Copper', brand:'Arezzo', price:99.95, install:150, nw:305, nh:305, fin:'copper', slug:'arezzo-305-x-305-square-shower-niche-brushed-copper', file:'az3030bc_l5.png', desc:'305x305x110mm · Brushed copper'},
+  {id:'ni6', name:'Crosswater 305 x 305mm Shower Niche - Chrome', brand:'Crosswater', price:139.95, install:150, nw:305, nh:305, fin:'chrome', slug:'crosswater-305-x-305-mm-shower-niche-chrome', file:'ni305305c-1.png', desc:'305x305x120mm · Polished chrome'},
+  {id:'ni7', name:'Arezzo 610 x 305 Shower Niche with Shelf - Brushed Steel', brand:'Arezzo', price:149.95, install:170, nw:305, nh:610, fin:'steel', shelf:true, slug:'arezzo-610-x-305-shower-niche-with-shelf-brushed-steel', file:'azb61302bs_l2.png', desc:'610x305x100mm · Two compartments with shelf'},
+  {id:'ni8', name:'Arezzo 610 x 305 Shower Niche with Shelf - Matt Black', brand:'Arezzo', price:169.95, install:170, nw:305, nh:610, fin:'black', shelf:true, slug:'arezzo-610-x-305-shower-niche-with-shelf-matt-black', file:'azb61302mb_l2.png', desc:'610x305x100mm · Two compartments with shelf'},
+  {id:'ni9', name:'Arezzo 1210 x 280 Shower Niche - Matt Black', brand:'Arezzo', price:169.95, install:220, nw:1210, nh:280, fin:'black', slug:'arezzo-1210-x-280-shower-niche-matt-black', file:'az12128mb_l3.png', desc:'1210x280x100mm · Long slimline niche'},
+  {id:'ni10', name:'Crosswater 610 x 305mm Shower Niche with LED Light Strip - Matt Black', brand:'Crosswater', price:239.95, install:260, nw:610, nh:305, fin:'black', led:true, slug:'crosswater-610-x-305-mm-shower-niche-with-led-light-strip-matt-black', file:'ni305610lmb123-1.png', desc:'610x305x120mm · LED strip, mains wired (electrician incl.)'}
+].map(function(n){ return {id:n.id, name:n.name, brand:n.brand, unit:'pcs', price:n.price, install:n.install, nw:n.nw, nh:n.nh, fin:n.fin, shelf:!!n.shelf, led:!!n.led,
+  url:'https://www.victorianplumbing.co.uk/'+n.slug, img:NICHE_IMG+n.slug+'/mainimages/'+n.file, desc:n.desc}; });
+function ensureNiches() { if(!catalog.finishes_niche || !catalog.finishes_niche.length) catalog.finishes_niche = NICHE_DEFAULTS.map(function(n){ return Object.assign({}, n); }); }
+ensureNiches();
+// size and look of a niche: from the catalogue fields, or read from the product name ("610 x 305")
+function nicheSpec(p) {
+  var m = /(\d{3,4})\s*x\s*(\d{3,4})/.exec(p.name||''), a = m ? +m[1] : 305, b = m ? +m[2] : 305;
+  var shelf = p.shelf || /shelf/i.test(p.name||''), led = p.led || /led|illuminated/i.test(p.name||'');
+  var w = +p.nw || (shelf ? Math.min(a,b) : Math.max(a,b)), h = +p.nh || (shelf ? Math.max(a,b) : Math.min(a,b));
+  var n = (p.name||'').toLowerCase();
+  var fin = p.fin || (/black/.test(n) ? 'black' : /brass|gold/.test(n) ? 'brass' : /gunmetal/.test(n) ? 'gunmetal' : /copper/.test(n) ? 'copper' : /chrome/.test(n) ? 'chrome' : 'steel');
+  return { w:w/1000, h:h/1000, shelf:shelf, led:led, fin:fin };
+}
+function nicheSel() { var f = sel['finishes']||{}; for(var k in f) if(f[k] && f[k].niche) return f[k]; return null; }
+// default wall: the one with the shower (or bath), else A
+function nicheDefaultWall() {
+  try { var st = v3StateFromSel(), lay = v3Layout(st);
+    var ks = ['back','right','left','front'];
+    for(var i=0;i<ks.length;i++) if(lay.wet[ks[i]] && lay.wet[ks[i]].length) return PLAN_LETTER[ks[i]];
+  } catch(e) {}
+  return 'A';
+}
+function nicheClick(id) {
+  var cur = nicheSel();
+  if(cur && cur.id===id) { listOpen.niche = !listOpen.niche; renderUnitsPane(); return; }
+  var p = findProd('finishes_niche', id); if(!p) return;
+  if(!sel['finishes']) sel['finishes'] = {};
+  var wall = cur ? cur.wall : nicheDefaultWall();
+  if(cur) delete sel['finishes'][cur.id];
+  sel['finishes'][id] = {id:p.id, name:p.name+' (wall '+wall+')', brand:p.brand||'', unit:'pcs', price:+p.price||0, install:+p.install||150, qty:1, niche:true, wall:wall, img:p.img||''};
+  listOpen.niche = false;
+  renderUnitsPane(); recalc();
+  if(typeof v3Schedule==='function') v3Schedule();
+}
+function nicheRemove() { var cur = nicheSel(); if(cur) delete sel['finishes'][cur.id]; listOpen.niche = true; renderUnitsPane(); recalc(); if(typeof v3Schedule==='function') v3Schedule(); }
+function nicheWall(w) {
+  var cur = nicheSel(); if(!cur) return;
+  var p = findProd('finishes_niche', cur.id);
+  cur.wall = w; cur.name = (p ? p.name : cur.name.replace(/ \(wall .\)$/,'')) + ' (wall '+w+')';
+  renderUnitsPane(); recalc();
+  if(typeof v3Schedule==='function') v3Schedule();
+}
+function nicheEsc(t) { return String(t==null?'':t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function renderNicheSection() {
+  var prods = catalog['finishes_niche'] || []; if(!prods.length) return '';
+  var cur = nicheSel(), collapsed = listCollapsed('niche', !!cur);
+  var html = '<div class="sec-title" style="margin-top:22px">Shower Niche <span style="color:#666;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></div>'
+    + '<div style="font-size:11px;color:#888;margin:-4px 0 10px;line-height:1.5">Ready-made stainless steel niche, recessed into the wall and tiled in. Price includes the niche and fitting. Pick the wall it goes on.</div>'
+    + '<div class="prod-grid" id="grid_finishes_niche">';
+  prods.forEach(function(p){
+    var s = cur && cur.id===p.id;
+    if(collapsed && !s) return;
+    html += '<div class="prod-card'+(s?' sel':'')+'" style="padding:12px;cursor:pointer" onclick="nicheClick(\''+p.id+'\')">';
+    if(p.img) html += '<div style="height:130px;margin:-12px -12px 10px;border-radius:8px 8px 0 0;overflow:hidden;background:#fff"><img src="'+p.img+'" class="pimg" loading="lazy" alt=""></div>';
+    html += '<div class="prod-brand">'+nicheEsc(p.brand||'')+'</div><div class="prod-name">'+nicheEsc(p.name)+'</div>';
+    if(p.desc) html += '<div class="prod-desc">'+nicheEsc(p.desc)+'</div>';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">'+priceTier('finishes_niche', p)
+      + (s ? '<span style="font-size:11px;color:var(--accent)">&#10003; Selected</span>' : '') + '</div>';
+    html += '<div style="font-size:11px;color:#999;margin-top:4px">Supply &amp; fit: <b style="color:var(--accent)">'+fmt(((+p.price||0)+(+p.install||0))*(1+getSettings().margin/100)*(getSettings().vatRegistered?1+getSettings().vat/100:1))+'</b> incl. VAT</div>';
+    if(p.url) html += '<button data-url="'+p.url+'" onclick="event.stopPropagation();handleDetailsBtn(this)" style="background:none;border:1px solid #333;color:#888;padding:5px 10px;font-size:10px;border-radius:4px;cursor:pointer;width:100%;margin-top:6px">Details &#x2197;</button>';
+    if(s && collapsed) html += listRemoveBtn('nicheRemove()');
+    html += '</div>';
+    if(s) {
+      html += '<div class="lay-inline"><div class="lay-box"><div style="font-size:12px;color:#ccc;margin-bottom:8px"><b style="color:var(--accent)">Which wall?</b> &middot; the niche goes into the tiled wall you pick (see the room plan)</div><div style="display:flex;gap:8px;flex-wrap:wrap">';
+      ['A','B','C','D'].forEach(function(w){ html += '<button type="button" class="plan-chip'+(cur.wall===w?' on':'')+'" onclick="event.stopPropagation();nicheWall(\''+w+'\')">Wall '+w+'</button>'; });
+      html += '</div></div></div>';
+    }
+  });
+  if(collapsed) html += listChangeBar('niche', prods.length, true);
+  return html + '</div>';
+}
+// 3D: where on the wall (centred on the shower / bath area of that wall, at about chest height)
+function v3NichePlace(p, lay, wall) {
+  var sp = nicheSpec(p), wl = lay.walls[wall], r = (lay.wet[wall]||[])[0], s;
+  if(r) { var mid = (r[0]+r[1])/2, span = r[1]-r[0]; s = mid - (span > sp.w + 0.5 ? Math.min(0.28, (span - sp.w)/2 - 0.08) : 0); }
+  else s = wl.len/2;
+  s = Math.max(sp.w/2 + 0.08, Math.min(wl.len - sp.w/2 - 0.08, s));
+  return { s: s - sp.w/2, y: 1.05 };
+}
+// built facing out of the wall (+z), x from 0 to the niche width, y from the bottom of the niche
+function v3BuildNiche(T, p, M) {
+  var sp = nicheSpec(p), g = new T.Group(), met = M.metal(sp.fin), w = sp.w, h = sp.h, d = 0.025, f = 0.012;
+  // inside walls a little lighter than the flange, the back a little darker: reads as depth even for matt black
+  var side = new T.MeshStandardMaterial({color:met.color.clone().lerp(new T.Color(0x9a9a9a), 0.18), metalness:met.metalness*0.7, roughness:Math.min(1, met.roughness+0.2)});
+  var inner = side;
+  var back = new T.MeshStandardMaterial({color:met.color.clone().multiplyScalar(0.8), metalness:met.metalness*0.6, roughness:Math.min(1, met.roughness+0.25),
+    emissive: sp.led ? 0x1c1710 : 0x000000});
+  g.add(v3Box(T, w, h, 0.004, back, w/2, h/2, 0.004));                        // back
+  g.add(v3Box(T, w, 0.006, d, met, w/2, 0.003, d/2));                          // floor of the niche
+  g.add(v3Box(T, w, 0.006, d, inner, w/2, h-0.003, d/2));                      // top
+  g.add(v3Box(T, 0.006, h, d, inner, 0.003, h/2, d/2));                        // sides
+  g.add(v3Box(T, 0.006, h, d, inner, w-0.003, h/2, d/2));
+  // flange around the opening
+  g.add(v3Box(T, w+2*f, f, 0.004, met, w/2, -f/2, d)); g.add(v3Box(T, w+2*f, f, 0.004, met, w/2, h+f/2, d));
+  g.add(v3Box(T, f, h, 0.004, met, -f/2, h/2, d)); g.add(v3Box(T, f, h, 0.004, met, w+f/2, h/2, d));
+  if(sp.shelf) g.add(v3Box(T, w, 0.006, d, met, w/2, h/2, d/2));
+  if(sp.led) g.add(v3Mesh(T, new T.BoxGeometry(w*0.94, 0.008, 0.006), M.led, w/2, h-0.012, d*0.55, false));
+  return g;
 }
 </script>
 </body>
