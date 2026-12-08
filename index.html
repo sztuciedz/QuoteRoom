@@ -3987,8 +3987,8 @@ function v3SurfaceTex(T, s) {
     var px = Math.min(1024, Math.round(Math.max(tw, th)));
     im.onload = function() {
       try {
-        var iw = im.naturalWidth, ih = im.naturalHeight, ta = tw/th;
-        var cw = Math.min(iw, ih*ta)*0.98, ch = cw/ta, sx = (iw-cw)/2, sy = (ih-ch)/2;
+        var cr = v3PhotoCrop(im), ta = tw/th;
+        var cw = Math.min(cr.w, cr.h*ta)*0.98, ch = cw/ta, sx = cr.x + (cr.w-cw)/2, sy = cr.y + (cr.h-ch)/2;
         each(function(){ ctx.drawImage(im, sx, sy, cw, ch, 0, 0, tw, th); });
         grout();
         t.needsUpdate = true; out.photo = true;
@@ -3999,6 +3999,34 @@ function v3SurfaceTex(T, s) {
     im.src = V3_PROXY + encodeURIComponent(s.img.replace(/^https?:\/\//,'')) + '&w=' + px + '&output=jpg&q=85';
   }
   return out;
+}
+// Many product photos show the tile on a white (or transparent) background, sometimes with a margin.
+// Find the tile itself so the background never ends up looking like wide grout lines in the 3D view.
+function v3PhotoCrop(im) {
+  var iw = im.naturalWidth, ih = im.naturalHeight, full = { x:0, y:0, w:iw, h:ih };
+  try {
+    var S = 220, k = S/Math.max(iw, ih), cw = Math.max(8, Math.round(iw*k)), ch = Math.max(8, Math.round(ih*k));
+    var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    var x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(im, 0, 0, cw, ch);
+    var d = x.getImageData(0, 0, cw, ch).data;
+    function px(i, j){ var o = (j*cw+i)*4; return [d[o], d[o+1], d[o+2], d[o+3]]; }
+    // background colour: the corners, when they agree (white, light grey or transparent)
+    var cs = [px(1,1), px(cw-2,1), px(1,ch-2), px(cw-2,ch-2)], bg = cs[0];
+    function near(a, b){ if(a[3] < 200 && b[3] < 200) return true; if(a[3] < 200 || b[3] < 200) return false;
+      return Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) + Math.abs(a[2]-b[2]) < 42; }
+    function isBg(p){ return p[3] < 200 || (near(p, bg) && (p[0]+p[1]+p[2] > 560 || bg[3] < 200)); }
+    if(!cs.every(function(q){ return near(q, bg); }) || !isBg(bg)) return full;
+    function rowBg(j){ var n = 0; for(var i=0;i<cw;i++) if(isBg(px(i,j))) n++; return n/cw > 0.9; }
+    function colBg(i, j0, j1){ var n = 0; for(var j=j0;j<j1;j++) if(isBg(px(i,j))) n++; return n/Math.max(1, j1-j0) > 0.9; }
+    var t = 0, b = ch-1, l = 0, r = cw-1;
+    while(t < ch*0.45 && rowBg(t)) t++;
+    while(b > ch*0.55 && rowBg(b)) b--;
+    while(l < cw*0.45 && colBg(l, t, b+1)) l++;
+    while(r > cw*0.55 && colBg(r, t, b+1)) r--;
+    var ins = 0.015, w = (r-l+1), h = (b-t+1);
+    if(w < cw*0.1 || h < ch*0.1) return full;
+    return { x:(l + w*ins)/k, y:(t + h*ins)/k, w:w*(1-2*ins)/k, h:h*(1-2*ins)/k };
+  } catch(e) { return full; }
 }
 // Texture coordinates for a point (x along the surface, y up / across it), in metres.
 // Vertical laying swaps the axes, so the tiles' long side runs the other way.
