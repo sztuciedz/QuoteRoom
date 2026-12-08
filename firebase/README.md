@@ -3,6 +3,8 @@
 Kod w tej gałęzi działa od razu po scaleniu, ale niektóre zabezpieczenia trzeba włączyć w panelach.
 **Ważna kolejność: najpierw krok 1 (konto admina), potem scalenie PR, potem krok 2 (reguły).**
 
+> Jeśli strona będzie też pod Twoją domeną (np. `quote.floem.co.uk`), wpisuj ją **obok** `sztuciedz.github.io` wszędzie tam, gdzie poniżej pada domena, oraz dodaj ją w Firebase → Authentication → Settings → *Authorized domains*.
+
 ## 1. Konto admina w Firebase (przed scaleniem PR)
 1. https://console.firebase.google.com → projekt *quoteroom-d3cde* → **Authentication** → *Get started* → **Email/Password** → włącz → Save.
 2. Zakładka **Users** → *Add user* → wpisz swój e-mail i NOWE, silne hasło (nie `admin123`, ono jest dziś publicznie widoczne).
