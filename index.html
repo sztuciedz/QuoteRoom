@@ -738,7 +738,6 @@ function saveToFirebase() {
   db.collection('renocalc').doc('data').set({
     catalog:   catalog,
     companies: companies,
-    promos:    promos,
     updatedAt: new Date().toISOString()
   }).then(function() {
     showToast('Saved to cloud ☁');
@@ -765,7 +764,8 @@ function loadFromFirebase(callback) {
       } else {
         console.log('Firebase catalog empty — keeping defaults');
       }
-      if(Array.isArray(data.promos)) promos = data.promos;
+      // Codes used to live in this public document; keep them only to move them (see loadPromosAdmin).
+      if(Array.isArray(data.promos) && data.promos.length) legacyPromos = data.promos;
       if(data.companies && data.companies.length > 0) {
         companies = data.companies;
       }
@@ -2230,13 +2230,25 @@ function areaCostLine(cat, p) {
   return '<div style="font-size:11px;color:#999;margin-top:6px;line-height:1.5">Priced for your <b style="color:#d4a847">'+it.area.toFixed(2)+' m\xb2</b> '+(it.herring ? '(herringbone: incl. 20% extra for cuts &amp; waste, +40% labour)' : '(incl. 10% extra for cuts &amp; waste)')+'</div>';
 }
 
-// ── Promo codes (managed in Admin → Promo Codes, stored with the catalogue in Firebase) ──
-var promos = [];          // [{code, type:'pct'|'fixed', value, expires:'YYYY-MM-DD', min, active, note}]
+// ── Promo codes (managed in Admin → Promo Codes) ──
+// Each code is its own Firestore document promos/{CODE}. The security rules let a visitor
+// read one code they already know, but never list them, so codes can't be harvested from the page.
+// Private notes live in promoNotes/{CODE} (admins only).
+var promos = [];          // admin list: [{code, type:'pct'|'fixed', value, expires:'YYYY-MM-DD', min, active, note}]
+var legacyPromos = null;  // codes found in the old public document, moved on next admin visit
+var appliedPromo = null;  // the code the client looked up (from Firestore)
 var promoCode = '';       // code the client applied
 var promoMsg = '';
+var promoChecking = false;
 function escHtml(t) { return String(t==null?'':t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function normCode(c) { return String(c||'').trim().toUpperCase().replace(/\s+/g,''); }
-function findPromo(code) { code = normCode(code); for(var i=0;i<promos.length;i++) if(normCode(promos[i].code)===code) return promos[i]; return null; }
+function findPromo(code) {
+  code = normCode(code);
+  if(appliedPromo && normCode(appliedPromo.code)===code) return appliedPromo;
+  for(var i=0;i<promos.length;i++) if(normCode(promos[i].code)===code) return promos[i];
+  return null;
+}
+function promoPublic(p) { return { type:p.type, value:+p.value||0, expires:p.expires||'', min:+p.min||0, active:p.active!==false }; }
 function promoProblem(p, subtotal, cfg) { // why a code can't be used right now ('' = fine)
   if(!p) return 'This code is not valid.';
   if(p.active === false) return 'This code is no longer active.';
@@ -2251,31 +2263,74 @@ function promoLabel(p) { return p.type==='fixed' ? fmt(+p.value)+' off' : (+p.va
 function renderPromoBox(t) {
   var p = promoCode ? findPromo(promoCode) : null, ok = !!t.promo;
   var msg = ok ? '&#10003; Code applied: '+promoLabel(t.promo)+', you save '+fmt(t.discount*(t.cfg.vatRegistered?1+t.cfg.vat/100:1))+(t.cfg.vatRegistered?' incl. VAT':'')
+    : promoChecking ? 'Checking code…'
     : (promoCode ? escHtml(promoProblem(p, t.subtotal, t.cfg)) : escHtml(promoMsg));
   return '<div class="promo-box"><div class="promo-title">Have a promo code?</div>'
     + '<div class="promo-row"><input id="promoInput" type="text" placeholder="Enter code" value="'+escHtml(promoCode)+'" onkeydown="if(event.key===\'Enter\')applyPromo()" autocapitalize="characters">'
     + (promoCode ? '<button class="promo-btn ghost" onclick="clearPromo()">Remove</button>' : '<button class="promo-btn" onclick="applyPromo()">Apply</button>') + '</div>'
-    + (msg ? '<div class="promo-msg'+(ok?' ok':' bad')+'">'+msg+'</div>' : '') + '</div>';
+    + (msg ? '<div class="promo-msg'+(ok?' ok':(promoChecking?'':' bad'))+'">'+msg+'</div>' : '') + '</div>';
 }
 function applyPromo() {
   var el = document.getElementById('promoInput'), c = normCode(el && el.value);
-  if(!c) { promoMsg = 'Type a code first.'; promoCode = ''; }
-  else { promoCode = c; promoMsg = ''; }
-  recalc(); if(typeof buildSummary==='function') buildSummary();
+  var redraw = function(){ recalc(); if(typeof buildSummary==='function') buildSummary(); };
+  if(!c) { promoMsg = 'Type a code first.'; promoCode = ''; appliedPromo = null; redraw(); return; }
+  if(!/^[A-Z0-9_-]{1,40}$/.test(c)) { promoCode = c; appliedPromo = null; redraw(); return; }
+  promoCode = c; promoMsg = ''; promoChecking = true; redraw();
+  db.collection('promos').doc(c).get().then(function(doc) {
+    appliedPromo = doc.exists ? Object.assign({ code:c }, doc.data()) : null;
+  }).catch(function() {
+    appliedPromo = null; // unknown or paused codes are refused by the security rules
+  }).then(function() {
+    if(promoCode !== c) return;
+    promoChecking = false; redraw();
+  });
 }
-function clearPromo() { promoCode = ''; promoMsg = ''; recalc(); if(typeof buildSummary==='function') buildSummary(); }
+function clearPromo() { promoCode = ''; promoMsg = ''; appliedPromo = null; promoChecking = false; recalc(); if(typeof buildSummary==='function') buildSummary(); }
+function promoSaveErr(e) { console.error('Promo save error:', e); showToast('Save failed: ' + (e && e.message || e)); }
+function savePromoDoc(p) {
+  return Promise.all([
+    db.collection('promos').doc(p.code).set(promoPublic(p)),
+    db.collection('promoNotes').doc(p.code).set({ note: p.note||'' })
+  ]);
+}
+function loadPromosAdmin() {
+  return Promise.all([db.collection('promos').get(), db.collection('promoNotes').get()]).then(function(r) {
+    var notes = {}; r[1].forEach(function(d){ notes[d.id] = (d.data()||{}).note || ''; });
+    promos = []; r[0].forEach(function(d){ promos.push(Object.assign({ code:d.id, note:notes[d.id]||'' }, d.data())); });
+    promos.sort(function(a,b){ return a.code < b.code ? -1 : 1; });
+    // Move codes left over from the old public document, then drop them from it.
+    if(legacyPromos) {
+      var todo = legacyPromos.filter(function(p){ var c = normCode(p.code); return /^[A-Z0-9_-]{1,40}$/.test(c) && !findPromo(c); })
+        .map(function(p){ var q = Object.assign({}, p, { code:normCode(p.code) }); promos.push(q); return savePromoDoc(q); });
+      legacyPromos = null;
+      return Promise.all(todo).then(function(){ saveToFirebase(); });
+    }
+  }).then(renderPromoList).catch(function(e){ console.error('Promo load error:', e); renderPromoList(); });
+}
 function addPromo() {
   var code = normCode(document.getElementById('pc_code').value), val = parseFloat(document.getElementById('pc_value').value);
   if(!code || !(val > 0)) { showToast('Enter a code and a value'); return; }
+  if(!/^[A-Z0-9_-]{1,40}$/.test(code)) { showToast('Use letters, digits, - or _ only'); return; }
   if(findPromo(code)) { showToast('This code already exists'); return; }
   var type = document.getElementById('pc_type').value;
   if(type==='pct' && val > 100) { showToast('A percentage can be at most 100'); return; }
-  promos.push({ code:code, type:type, value:val, expires:document.getElementById('pc_expires').value||'', min:parseFloat(document.getElementById('pc_min').value)||0, note:document.getElementById('pc_note').value.trim(), active:true });
+  var p = { code:code, type:type, value:val, expires:document.getElementById('pc_expires').value||'', min:parseFloat(document.getElementById('pc_min').value)||0, note:document.getElementById('pc_note').value.trim(), active:true };
+  promos.push(p);
   ['pc_code','pc_value','pc_expires','pc_min','pc_note'].forEach(function(id){ document.getElementById(id).value=''; });
-  renderPromoList(); saveToFirebase();
+  renderPromoList();
+  savePromoDoc(p).then(function(){ showToast('Saved to cloud ☁'); }).catch(promoSaveErr);
 }
-function togglePromo(i) { if(!promos[i]) return; promos[i].active = promos[i].active===false; renderPromoList(); saveToFirebase(); }
-function deletePromo(i) { if(!promos[i]) return; promos.splice(i,1); renderPromoList(); saveToFirebase(); }
+function togglePromo(i) {
+  var p = promos[i]; if(!p) return;
+  p.active = p.active===false; renderPromoList();
+  db.collection('promos').doc(p.code).set(promoPublic(p)).then(function(){ showToast('Saved to cloud ☁'); }).catch(promoSaveErr);
+}
+function deletePromo(i) {
+  var p = promos[i]; if(!p) return;
+  promos.splice(i,1); renderPromoList();
+  Promise.all([db.collection('promos').doc(p.code).delete(), db.collection('promoNotes').doc(p.code).delete()])
+    .then(function(){ showToast('Deleted'); }).catch(promoSaveErr);
+}
 function renderPromoList() {
   var box = document.getElementById('promoList'); if(!box) return;
   if(!promos.length) { box.innerHTML = '<p style="color:#555;font-size:13px">No codes yet.</p>'; return; }
@@ -3364,7 +3419,7 @@ function exportPDF() {
 // ADMIN
 // ══════════════════════════════════════════════════════
 function aTab(n) {
-  if(n===3) renderPromoList();
+  if(n===3) { renderPromoList(); loadPromosAdmin(); }
   for(var i=0;i<4;i++){
     document.getElementById('atab'+i).classList.toggle('active',i===n);
     document.getElementById('atpane'+i).style.display=i===n?'block':'none';
