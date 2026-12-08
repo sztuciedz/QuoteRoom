@@ -257,6 +257,13 @@ input::placeholder, textarea::placeholder { color: #555; }
 .plan-info b { color:#d4a847; }
 .plan-info.warn { color:#e8c675; }
 .lay-inline { grid-column:1 / -1; }
+.promo-box { background:#1a1a1a; border:1px dashed #3a3a3a; border-radius:8px; padding:14px 16px; margin-top:10px; }
+.promo-title { font-size:12px; color:#aaa; margin-bottom:8px; }
+.promo-row { display:flex; gap:8px; }
+.promo-row input { flex:1; min-width:0; background:#111; border:1px solid #333; color:#fff; border-radius:6px; padding:10px 12px; font-size:14px; text-transform:uppercase; letter-spacing:.05em; }
+.promo-btn { background:#d4a847; color:#111; border:none; border-radius:6px; padding:0 16px; font-weight:700; cursor:pointer; }
+.promo-btn.ghost { background:none; color:#bbb; border:1px solid #444; }
+.promo-msg { font-size:12px; margin-top:8px; } .promo-msg.ok { color:#7fc98f; } .promo-msg.bad { color:#e07b5a; }
 .list-change { margin-top:6px; padding:9px 12px; border:1px dashed #3a3a3a; border-radius:8px; color:#d4a847; font-size:12px; text-align:center; cursor:pointer; background:#141414; }
 .list-change:hover { border-color:#d4a847; }
 .list-change.full { grid-column:1 / -1; margin-top:0; }
@@ -540,6 +547,7 @@ input::placeholder, textarea::placeholder { color: #555; }
     <button class="atab active" id="atab0" onclick="aTab(0)">Products & Pricing</button>
     <button class="atab" id="atab1" onclick="aTab(1)">Margin & VAT</button>
     <button class="atab" id="atab2" onclick="aTab(2)">Company Accounts</button>
+    <button class="atab" id="atab3" onclick="aTab(3)">Promo Codes</button>
   </div>
   <div class="admin-body">
 
@@ -622,6 +630,24 @@ input::placeholder, textarea::placeholder { color: #555; }
         </div>
         <button class="btn-gold" style="width:auto;padding:10px 22px;margin-top:8px" onclick="addCompany()">Create Account</button>
       </div>
+    </div>
+
+    <div id="atpane3" style="display:none">
+      <div class="admin-card">
+        <h3>Add Promo Code</h3>
+        <p style="font-size:12px;color:#555;margin-bottom:16px">Clients type the code on the Summary step. A percentage comes off the price before VAT; a fixed amount (&pound;, incl. VAT) comes off the total. Saved to the cloud straight away.</p>
+        <div class="grid2">
+          <div class="field"><label>Code</label><input id="pc_code" type="text" placeholder="e.g. SPRING10" style="text-transform:uppercase"></div>
+          <div class="field"><label>Type</label><select id="pc_type"><option value="pct">Percentage (%)</option><option value="fixed">Fixed amount (&pound;)</option></select></div>
+          <div class="field"><label>Value</label><input id="pc_value" type="number" min="0" placeholder="10"></div>
+          <div class="field"><label>Valid until (optional)</label><input id="pc_expires" type="date"></div>
+          <div class="field"><label>Minimum total &pound; (optional)</label><input id="pc_min" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Note (only you see it)</label><input id="pc_note" type="text" placeholder="e.g. Facebook campaign"></div>
+        </div>
+        <button class="btn-gold" style="width:auto;padding:10px 22px;margin-top:8px" onclick="addPromo()">Add Code</button>
+      </div>
+      <div class="sec-title">Codes</div>
+      <div id="promoList"></div>
     </div>
 
   </div>
@@ -740,6 +766,8 @@ function loadFromFirebase(callback) {
       } else {
         console.log('Firebase catalog empty — keeping defaults');
       }
+      // Codes used to live in this public document; keep them only to move them (see loadPromosAdmin).
+      if(Array.isArray(data.promos) && data.promos.length) legacyPromos = data.promos;
       if(data.companies && data.companies.length > 0) {
         companies = data.companies;
       }
@@ -2204,6 +2232,121 @@ function areaCostLine(cat, p) {
   return '<div style="font-size:11px;color:#999;margin-top:6px;line-height:1.5">Priced for your <b style="color:#d4a847">'+it.area.toFixed(2)+' m\xb2</b> '+(it.herring ? '(herringbone: incl. 20% extra for cuts &amp; waste, +40% labour)' : '(incl. 10% extra for cuts &amp; waste)')+'</div>';
 }
 
+// ── Promo codes (managed in Admin → Promo Codes) ──
+// Each code is its own Firestore document promos/{CODE}. The security rules let a visitor
+// read one code they already know, but never list them, so codes can't be harvested from the page.
+// Private notes live in promoNotes/{CODE} (admins only).
+var promos = [];          // admin list: [{code, type:'pct'|'fixed', value, expires:'YYYY-MM-DD', min, active, note}]
+var legacyPromos = null;  // codes found in the old public document, moved on next admin visit
+var appliedPromo = null;  // the code the client looked up (from Firestore)
+var promoCode = '';       // code the client applied
+var promoMsg = '';
+var promoChecking = false;
+function escHtml(t) { return String(t==null?'':t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function normCode(c) { return String(c||'').trim().toUpperCase().replace(/\s+/g,''); }
+function findPromo(code) {
+  code = normCode(code);
+  if(appliedPromo && normCode(appliedPromo.code)===code) return appliedPromo;
+  for(var i=0;i<promos.length;i++) if(normCode(promos[i].code)===code) return promos[i];
+  return null;
+}
+function promoPublic(p) { return { type:p.type, value:+p.value||0, expires:p.expires||'', min:+p.min||0, active:p.active!==false }; }
+function promoProblem(p, subtotal, cfg) { // why a code can't be used right now ('' = fine)
+  if(!p) return 'This code is not valid.';
+  if(p.active === false) return 'This code is no longer active.';
+  if(p.expires) { var e = new Date(p.expires+'T23:59:59'); if(!isNaN(e) && e < new Date()) return 'This code has expired.'; }
+  if(!(+p.value > 0)) return 'This code is not valid.';
+  var vf = cfg && cfg.vatRegistered ? 1 + cfg.vat/100 : 1;
+  if(+p.min > 0 && subtotal*vf < +p.min) return 'This code needs an estimate of at least '+fmt(+p.min)+'.';
+  return '';
+}
+function activePromo(subtotal, cfg) { if(!promoCode) return null; var p = findPromo(promoCode); return (p && !promoProblem(p, subtotal, cfg)) ? p : null; }
+function promoLabel(p) { return p.type==='fixed' ? fmt(+p.value)+' off' : (+p.value)+'% off'; }
+function renderPromoBox(t) {
+  var p = promoCode ? findPromo(promoCode) : null, ok = !!t.promo;
+  var msg = ok ? '&#10003; Code applied: '+promoLabel(t.promo)+', you save '+fmt(t.discount*(t.cfg.vatRegistered?1+t.cfg.vat/100:1))+(t.cfg.vatRegistered?' incl. VAT':'')
+    : promoChecking ? 'Checking code…'
+    : (promoCode ? escHtml(promoProblem(p, t.subtotal, t.cfg)) : escHtml(promoMsg));
+  return '<div class="promo-box"><div class="promo-title">Have a promo code?</div>'
+    + '<div class="promo-row"><input id="promoInput" type="text" placeholder="Enter code" value="'+escHtml(promoCode)+'" onkeydown="if(event.key===\'Enter\')applyPromo()" autocapitalize="characters">'
+    + (promoCode ? '<button class="promo-btn ghost" onclick="clearPromo()">Remove</button>' : '<button class="promo-btn" onclick="applyPromo()">Apply</button>') + '</div>'
+    + (msg ? '<div class="promo-msg'+(ok?' ok':(promoChecking?'':' bad'))+'">'+msg+'</div>' : '') + '</div>';
+}
+function applyPromo() {
+  var el = document.getElementById('promoInput'), c = normCode(el && el.value);
+  var redraw = function(){ recalc(); if(typeof buildSummary==='function') buildSummary(); };
+  if(!c) { promoMsg = 'Type a code first.'; promoCode = ''; appliedPromo = null; redraw(); return; }
+  if(!/^[A-Z0-9_-]{1,40}$/.test(c)) { promoCode = c; appliedPromo = null; redraw(); return; }
+  promoCode = c; promoMsg = ''; promoChecking = true; redraw();
+  db.collection('promos').doc(c).get().then(function(doc) {
+    appliedPromo = doc.exists ? Object.assign({ code:c }, doc.data()) : null;
+  }).catch(function() {
+    appliedPromo = null; // unknown or paused codes are refused by the security rules
+  }).then(function() {
+    if(promoCode !== c) return;
+    promoChecking = false; redraw();
+  });
+}
+function clearPromo() { promoCode = ''; promoMsg = ''; appliedPromo = null; promoChecking = false; recalc(); if(typeof buildSummary==='function') buildSummary(); }
+function promoSaveErr(e) { console.error('Promo save error:', e); showToast('Save failed: ' + (e && e.message || e)); }
+function savePromoDoc(p) {
+  return Promise.all([
+    db.collection('promos').doc(p.code).set(promoPublic(p)),
+    db.collection('promoNotes').doc(p.code).set({ note: p.note||'' })
+  ]);
+}
+function loadPromosAdmin() {
+  return Promise.all([db.collection('promos').get(), db.collection('promoNotes').get()]).then(function(r) {
+    var notes = {}; r[1].forEach(function(d){ notes[d.id] = (d.data()||{}).note || ''; });
+    promos = []; r[0].forEach(function(d){ promos.push(Object.assign({ code:d.id, note:notes[d.id]||'' }, d.data())); });
+    promos.sort(function(a,b){ return a.code < b.code ? -1 : 1; });
+    // Move codes left over from the old public document, then drop them from it.
+    if(legacyPromos) {
+      var todo = legacyPromos.filter(function(p){ var c = normCode(p.code); return /^[A-Z0-9_-]{1,40}$/.test(c) && !findPromo(c); })
+        .map(function(p){ var q = Object.assign({}, p, { code:normCode(p.code) }); promos.push(q); return savePromoDoc(q); });
+      legacyPromos = null;
+      return Promise.all(todo).then(function(){ saveToFirebase(); });
+    }
+  }).then(renderPromoList).catch(function(e){ console.error('Promo load error:', e); renderPromoList(); });
+}
+function addPromo() {
+  var code = normCode(document.getElementById('pc_code').value), val = parseFloat(document.getElementById('pc_value').value);
+  if(!code || !(val > 0)) { showToast('Enter a code and a value'); return; }
+  if(!/^[A-Z0-9_-]{1,40}$/.test(code)) { showToast('Use letters, digits, - or _ only'); return; }
+  if(findPromo(code)) { showToast('This code already exists'); return; }
+  var type = document.getElementById('pc_type').value;
+  if(type==='pct' && val > 100) { showToast('A percentage can be at most 100'); return; }
+  var p = { code:code, type:type, value:val, expires:document.getElementById('pc_expires').value||'', min:parseFloat(document.getElementById('pc_min').value)||0, note:document.getElementById('pc_note').value.trim(), active:true };
+  promos.push(p);
+  ['pc_code','pc_value','pc_expires','pc_min','pc_note'].forEach(function(id){ document.getElementById(id).value=''; });
+  renderPromoList();
+  savePromoDoc(p).then(function(){ showToast('Saved to cloud ☁'); }).catch(promoSaveErr);
+}
+function togglePromo(i) {
+  var p = promos[i]; if(!p) return;
+  p.active = p.active===false; renderPromoList();
+  db.collection('promos').doc(p.code).set(promoPublic(p)).then(function(){ showToast('Saved to cloud ☁'); }).catch(promoSaveErr);
+}
+function deletePromo(i) {
+  var p = promos[i]; if(!p) return;
+  promos.splice(i,1); renderPromoList();
+  Promise.all([db.collection('promos').doc(p.code).delete(), db.collection('promoNotes').doc(p.code).delete()])
+    .then(function(){ showToast('Deleted'); }).catch(promoSaveErr);
+}
+function renderPromoList() {
+  var box = document.getElementById('promoList'); if(!box) return;
+  if(!promos.length) { box.innerHTML = '<p style="color:#555;font-size:13px">No codes yet.</p>'; return; }
+  box.innerHTML = promos.map(function(p, i){
+    var exp = p.expires ? 'until '+p.expires : 'no end date', st = promoProblem(p, 1e9, {vatRegistered:false, vat:0});
+    return '<div class="admin-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px">'
+      + '<div><div style="font-weight:700;color:#d4a847;letter-spacing:.05em">'+escHtml(p.code)+'</div>'
+      + '<div style="font-size:12px;color:#888">'+promoLabel(p)+' &middot; '+exp+(+p.min>0?' &middot; min '+fmt(+p.min):'')+(p.note?' &middot; '+escHtml(p.note):'')+'</div>'
+      + '<div style="font-size:11px;color:'+(st?'#e07070':'#7fc98f')+'">'+(st ? st.replace('This code','') : 'Active')+'</div></div>'
+      + '<div style="display:flex;gap:8px"><button class="btn-sm" onclick="togglePromo('+i+')">'+(p.active===false?'Activate':'Pause')+'</button>'
+      + '<button class="btn-sm" style="color:#e07070" onclick="deletePromo('+i+')">Delete</button></div></div>';
+  }).join('');
+}
+
 function recalc() {
   if(!document.getElementById('topTotal')) return {net:0,withMargin:0,prepWithMargin:0,subtotal:0,vatAmount:0,gross:0,breakdown:{},cfg:{vat:20,margin:15,vatRegistered:true}};
   var cfg = getSettings();
@@ -2231,13 +2374,20 @@ function recalc() {
   var withMargin = net * (1 + cfg.margin/100);
   var prepWithMargin = prepSelected >= 0 ? prepPrices[prepSelected] : 0;
   var subtotal = withMargin + prepWithMargin;
-  var vatAmount = cfg.vatRegistered ? subtotal * (cfg.vat/100) : 0;
-  var gross = subtotal + vatAmount;
+  // promo code: taken off before VAT (a fixed amount is entered incl. VAT)
+  var promo = activePromo(subtotal, cfg), discount = 0;
+  if(promo) {
+    var vf = cfg.vatRegistered ? 1 + cfg.vat/100 : 1;
+    discount = promo.type==='fixed' ? Math.min(subtotal, (+promo.value||0)/vf) : subtotal * Math.min(100, +promo.value||0)/100;
+  }
+  var taxable = subtotal - discount;
+  var vatAmount = cfg.vatRegistered ? taxable * (cfg.vat/100) : 0;
+  var gross = taxable + vatAmount;
 
   var topEl = document.getElementById('topTotal');
   var cpEl  = document.getElementById('cpGrand');
   if(topEl) topEl.textContent = fmt(gross);
-  if(cpEl)  cpEl.textContent  = fmt(subtotal);
+  if(cpEl)  cpEl.textContent  = fmt(taxable);
 
   // Cost panel breakdown
   var catNames = {
@@ -2270,7 +2420,7 @@ function recalc() {
   if(typeof renderPlanSections === 'function') renderPlanSections();
 
   return {net:net, withMargin:withMargin, prepWithMargin:prepWithMargin,
-          subtotal:subtotal, vatAmount:vatAmount, gross:gross,
+          subtotal:subtotal, discount:discount, promo:promo, taxable:taxable, vatAmount:vatAmount, gross:gross,
           breakdown:breakdown, cfg:cfg};
 }
 
@@ -2532,6 +2682,7 @@ function buildSummary() {
   // Totals card
   html += '<div style="background:#1a1a1a;border:1px solid #252525;border-radius:8px;padding:16px 18px;margin-top:8px">'
     + '<div style="display:flex;justify-content:space-between;font-size:13px;color:#888;margin-bottom:6px"><span>Subtotal excl. VAT</span><span>'+fmt(t.subtotal)+'</span></div>';
+  if(t.discount > 0) html += '<div style="display:flex;justify-content:space-between;font-size:13px;color:#7fc98f;margin-bottom:6px"><span>Promo code '+escHtml(t.promo.code)+' ('+promoLabel(t.promo)+')</span><span>&minus;'+fmt(t.discount)+'</span></div>';
   if(cfg.vatRegistered) {
     html += '<div style="display:flex;justify-content:space-between;font-size:13px;color:#888;margin-bottom:10px"><span>VAT ('+cfg.vat+'%)</span><span>'+fmt(t.vatAmount)+'</span></div>';
   }
@@ -2540,6 +2691,7 @@ function buildSummary() {
     + '<span style="font-size:28px;font-weight:800;color:var(--accent)">'+fmt(t.gross)+'</span>'
   + '</div></div>';
 
+  html += renderPromoBox(t);
   // Contact form
   html += '<div style="background:linear-gradient(135deg,#1a1a0e,#1e1a0e);border:1px solid rgba(212,168,71,0.25);border-radius:10px;padding:24px;margin-top:20px" id="contactBox">'
     + '<h3 style="font-size:17px;font-weight:700;color:#fff;margin-bottom:6px">Happy with your estimate?</h3>'
@@ -2664,6 +2816,7 @@ function buildEmailHTML() {
     + '<div style="background:#1a1a1a;border-radius:8px;padding:20px">'
       + (cfg.vatRegistered
         ? '<div style="display:flex;justify-content:space-between;color:#999;margin-bottom:8px"><span>Subtotal excl. VAT</span><span style="color:#fff">£'+Math.round(t.subtotal)+'</span></div>'
+          + (t.discount > 0 ? '<div style="display:flex;justify-content:space-between;color:#7fc98f;margin-bottom:8px"><span>Promo code '+escHtml(t.promo.code)+' ('+promoLabel(t.promo)+')</span><span>-£'+Math.round(t.discount)+'</span></div>' : '')
           + '<div style="display:flex;justify-content:space-between;color:#999;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #333"><span>VAT ('+cfg.vat+'%)</span><span style="color:#fff">£'+Math.round(t.vatAmount)+'</span></div>'
           + '<div style="display:flex;justify-content:space-between"><span style="color:#d4a847;font-weight:700;font-size:18px">TOTAL INC. VAT</span><span style="color:#d4a847;font-weight:700;font-size:22px">£'+Math.round(t.gross)+'</span></div>'
         : '<div style="display:flex;justify-content:space-between"><span style="color:#d4a847;font-weight:700;font-size:18px">TOTAL</span><span style="color:#d4a847;font-weight:700;font-size:22px">£'+Math.round(t.gross)+'</span></div>'
@@ -2745,7 +2898,8 @@ function sendContact() {
     });
   });
 
-  var total = '\xa3'+Math.round(t.subtotal)+' excl VAT'+(t.cfg.vatRegistered?' / \xa3'+Math.round(t.gross)+' incl VAT':'');
+  if(t.discount > 0) lines.push('Promo code '+t.promo.code+' ('+promoLabel(t.promo)+'): -\xa3'+Math.round(t.discount)+' excl VAT');
+  var total = '\xa3'+Math.round(t.taxable)+' excl VAT'+(t.cfg.vatRegistered?' / \xa3'+Math.round(t.gross)+' incl VAT':'')+(t.discount > 0 ? ' (after promo code '+t.promo.code+')' : '');
 
   // Use XMLHttpRequest instead of fetch - better iOS compatibility
   var xhr = new XMLHttpRequest();
@@ -3243,6 +3397,7 @@ function exportPDF() {
   +'<tbody>'+rows+'</tbody></table>'
   +'<div class="tb"><div class="tbx">'
   +'<div class="tr"><span>Subtotal excl. VAT</span><span>'+fmt(t.subtotal)+'</span></div>'
+  +(t.discount > 0 ? '<div class="tr"><span>Promo code '+escHtml(t.promo.code)+' ('+promoLabel(t.promo)+')</span><span>&minus;'+fmt(t.discount)+'</span></div>' : '')
   +(cfg.vatRegistered
     ?'<div class="tr"><span>VAT ('+cfg.vat+'%)</span><span>'+fmt(t.vatAmount)+'</span></div>'
      +'<div class="tg"><span>TOTAL INC. VAT</span><span>'+fmt(t.gross)+'</span></div>'
@@ -3266,7 +3421,8 @@ function exportPDF() {
 // ADMIN
 // ══════════════════════════════════════════════════════
 function aTab(n) {
-  for(var i=0;i<3;i++){
+  if(n===3) { renderPromoList(); loadPromosAdmin(); }
+  for(var i=0;i<4;i++){
     document.getElementById('atab'+i).classList.toggle('active',i===n);
     document.getElementById('atpane'+i).style.display=i===n?'block':'none';
   }
