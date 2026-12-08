@@ -4151,7 +4151,8 @@ function v3Spec(p, kind, lay) {
     if(e.pattern==='herring') { s.layout = 'herring'; s.stagger = 0; }
     else if(e.pattern==='brick') s.stagger = (kind==='floor_lvt' && s.w > 0.9) ? 1/3 : 0.5;
     else s.stagger = 0;
-    s.vert = e.pattern!=='herring' && ((e.orient==='v') !== (s.pat==='fluted'));
+    // fluted and slatted designs are drawn with their lines running up the tile, so "vertical" means no turn
+    s.vert = e.pattern!=='herring' && ((e.orient==='v') !== (s.pat==='fluted' || (s.pat==='slats' && kind!=='wall_panels')));
     if(e.grout && kind!=='floor_lvt') s.grout = GROUT[e.grout].c;
     s.key += '|' + e.pattern + '|' + (s.vert?'v':'h') + '|' + e.grout;
   }
@@ -5272,10 +5273,10 @@ var STYLE_PACKS = [
   { id:'oak_concrete', name:'Oak & Concrete', finish:'chrome',
     desc:'Slatted oak-and-black feature tiles, dark concrete walls laid vertically and a white marble floor.',
     wallScope:'all', floor:'ft1', wall:'wt13',
-    accent:{ tile:'wt8', walls:['A','B'] }, layout:{ accent:{ pattern:'brick', orient:'v' } },
+    accent:{ tile:'wt8', walls:['A','B'] }, layout:{ wall:{ pattern:'straight', orient:'v' }, accent:{ pattern:'brick', orient:'v' } },
     units:{units_toilet:'ut7', units_shower:'us1', units_enclosure:'ue7', units_basin:'bn5'},
     taps:{basin:'tp4'}, mirror:'el7', extras:['ev1'],
-    items:['White marble floor, Dormido slatted oak & black wood-effect walls','Dark grey concrete walls A and B, laid vertically in a brick bond','Black wetroom screen, chrome thermostatic shower','White wall-hung vanity, black tap, round close-coupled toilet, LED mirror, extractor fan'] },
+    items:['White marble floor, Dormido slatted oak & black wood-effect walls laid vertically','Dark grey concrete walls A and B, laid vertically in a brick bond','Black wetroom screen, chrome thermostatic shower','White wall-hung vanity, black tap, round close-coupled toilet, LED mirror, extractor fan'] },
   { id:'compact_budget', name:'Compact & Budget', finish:'chrome',
     desc:'Smart choices for small bathrooms and en-suites without overspending.',
     wallScope:'wet', floor:'ft11', wall:'wt2',
