@@ -1,0 +1,40 @@
+rules_version = '2';
+// QuoteRoom Firestore rules. Paste into Firebase console -> Firestore Database -> Rules -> Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // An admin is a signed-in user whose UID has a document in the "admins" collection.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Catalogue, prices and company settings: everyone may read, only admins may change.
+    match /renocalc/data {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Promo codes: a client can look up one code it already knows (doc id = the code),
+    // but nobody except admins can list them all. Paused codes are not readable.
+    match /promos/{code} {
+      allow get: if isAdmin() || resource.data.active == true;
+      allow list, write: if isAdmin();
+    }
+    // Private notes on promo codes (e.g. "Facebook campaign"): admins only.
+    match /promoNotes/{code} {
+      allow read, write: if isAdmin();
+    }
+
+    // Admin list: a user may only check their own entry. Edited by hand in the console.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
