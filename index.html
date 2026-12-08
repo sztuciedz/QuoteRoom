@@ -203,7 +203,9 @@ input::placeholder, textarea::placeholder { color: #555; }
 .viz3d-btns button:hover { border-color:#d4a847; color:#d4a847; }
 .viz3d-body { position:relative; height:360px; background:radial-gradient(ellipse at 50% 38%, #303030 0%, #181818 62%, #121212 100%); }
 .viz3d.tall .viz3d-body { height:min(72vh,680px); }
-.viz3d.closed .viz3d-body, .viz3d.closed .viz3d-hint { display:none; }
+.viz3d.closed .viz3d-body, .viz3d.closed .viz3d-hint, .viz3d.closed .viz3d-note { display:none; }
+.viz3d-note { font-size:11px; line-height:1.5; color:#bba86f; background:rgba(212,168,71,0.08); border-bottom:1px solid rgba(212,168,71,0.25); padding:8px 14px; }
+.viz3d-note b { color:#d4a847; }
 .viz3d.closed .viz3d-head { border-bottom:none; }
 .viz3d-body canvas { width:100%; height:100%; display:block; touch-action:pan-y; cursor:grab; }
 .viz3d-msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#777; font-size:12px; pointer-events:none; }
@@ -418,8 +420,9 @@ input::placeholder, textarea::placeholder { color: #555; }
           <button onclick="v3ToggleOpen()" id="viz3dToggle">Hide</button>
         </div>
       </div>
+      <div class="viz3d-note">&#9432; <b>Illustrative preview only.</b> This visualisation is a test feature and does not show the real finished result. It is only meant to help you imagine the elements and the colour scheme in your space.</div>
       <div class="viz3d-body"><canvas id="viz3dCanvas"></canvas><div id="viz3dMsg" class="viz3d-msg">Loading 3D preview&hellip;</div><div id="viz3dTags" class="viz3d-tags"></div></div>
-      <div class="viz3d-hint">Drag to rotate &middot; scroll or pinch to zoom &middot; illustrative preview, colours and patterns are approximate</div>
+      <div class="viz3d-hint">Drag to rotate &middot; scroll or pinch to zoom</div>
     </div>
 
     <!-- PANE 0: PREPARATIONS -->
