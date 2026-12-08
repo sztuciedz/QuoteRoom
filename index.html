@@ -4282,25 +4282,48 @@ function v3BuildBasin(T, p, st, M, tap) {
   }
   return g;
 }
+// Toilet model read from the product name: wall hung / back-to-wall pan (concealed cistern) / close coupled,
+// back-to-wall (flush to the wall) or open back, round or square bowl, standard or short projection
 function v3BuildToilet(T, p, st, M) {
   var n = (p.name||'').toLowerCase(), g = new T.Group(), sw = p._w || 0.8, cx = sw/2, fin = M.metal(v3ItemFinish(p, st));
-  var concealed = /back to wall toilet pan|btw pan|back to wall pan|pan \+/.test(n) && !/close coupled/.test(n);
-  var z0 = 0;
-  if(concealed) {
+  var wallHung = /wall hung|5 in 1|solido/.test(n);
+  var concealed = wallHung || (/back to wall toilet pan|btw pan|back to wall pan|pan \+/.test(n) && !/close coupled/.test(n));
+  var btw = concealed || /back to wall|btw/.test(n);
+  var round = /round|toreno|turin|venice/.test(n), shortP = /short projection|compact/.test(n), tall = /metro/.test(n);
+  var z0, panD, seatY = 0.42, bowlY = 0.36;
+  if(concealed) { // boxed-in cistern with a flush plate
     g.add(v3Box(T,sw,1.0,0.22,M.boxing,cx,0.5,0.11));
     g.add(v3Box(T,sw,0.03,0.24,M.boxing,cx,1.015,0.12));
-    g.add(v3Box(T,0.22,0.15,0.01,fin,cx,0.86,0.225));
-    z0 = 0.22;
-  } else {
-    g.add(v3Box(T,0.38,0.36,0.17,M.ceramic,cx,0.6,0.1));
-    g.add(v3Box(T,0.4,0.025,0.19,M.ceramic,cx,0.79,0.1));
-    g.add(v3Cyl(T,0.022,0.022,0.012,fin,cx,0.806,0.1));
-    z0 = 0.15;
+    if(round) { var pl = v3Cyl(T,0.07,0.07,0.01,fin,cx,0.86,0.225,32); pl.rotation.x = Math.PI/2; g.add(pl); }
+    else g.add(v3Box(T,0.22,0.15,0.01,fin,cx,0.86,0.225));
+    z0 = 0.22; panD = shortP ? 0.46 : 0.52;
+  } else { // close-coupled cistern
+    var ch = tall ? 0.42 : 0.36, cy = 0.44 + ch/2;
+    if(round) {
+      var cs = v3Cyl(T,0.19,0.19,ch,M.ceramic,cx,cy,0.1,32); cs.scale.z = 0.5; g.add(cs);
+      var lid = v3Cyl(T,0.2,0.2,0.025,M.ceramic,cx,cy+ch/2+0.012,0.1,32); lid.scale.z = 0.52; g.add(lid);
+    } else {
+      g.add(v3Box(T,0.38,ch,0.17,M.ceramic,cx,cy,0.1));
+      g.add(v3Box(T,0.4,0.025,0.19,M.ceramic,cx,cy+ch/2+0.012,0.1));
+    }
+    g.add(v3Cyl(T,0.022,0.022,0.012,fin,cx,cy+ch/2+0.03,0.1));
+    z0 = 0.17; panD = shortP ? 0.44 : 0.5;
   }
-  var base = v3Cyl(T,0.13,0.11,0.38,M.ceramic,cx,0.19,z0+0.24); base.scale.z = 1.45; g.add(base);
-  var bowl = v3Cyl(T,0.185,0.15,0.08,M.ceramic,cx,0.36,z0+0.3); bowl.scale.z = 1.32; g.add(bowl);
-  var seat = v3Cyl(T,0.19,0.19,0.03,M.white,cx,0.415,z0+0.3); seat.scale.z = 1.32; g.add(seat);
-  if(!concealed) g.add(v3Box(T,0.34,0.12,0.06,M.ceramic,cx,0.28,z0));
+  var zc = z0 + panD/2, hang = wallHung ? 0.26 : 0;
+  if(round) {
+    var sz = panD/0.36;
+    if(!wallHung) { var base = v3Cyl(T,0.13,0.11,bowlY,M.ceramic,cx,bowlY/2,zc,32); base.scale.z = sz*0.85; g.add(base); }
+    else { var body = v3Cyl(T,0.17,0.13,0.14,M.ceramic,cx,0.3,zc,32); body.scale.z = sz; g.add(body); }
+    var bowl = v3Cyl(T,0.185,0.17,0.08,M.ceramic,cx,bowlY+0.02,zc,40); bowl.scale.z = sz; g.add(bowl);
+    var seat = v3Cyl(T,0.19,0.19,0.03,M.white,cx,seatY,zc,40); seat.scale.z = sz; g.add(seat);
+    if(btw && !wallHung) g.add(v3Box(T,0.26,bowlY,panD*0.5,M.ceramic,cx,bowlY/2,z0+panD*0.25)); // closed back, flush to the wall
+  } else {
+    if(!wallHung) g.add(v3Box(T, btw ? 0.34 : 0.24, bowlY, btw ? panD*0.94 : panD*0.6, M.ceramic, cx, bowlY/2, btw ? z0+panD*0.47 : zc+0.02));
+    else g.add(v3Box(T,0.34,0.14,panD*0.96,M.ceramic,cx,0.3,zc));
+    g.add(v3Box(T,0.36,0.08,panD,M.ceramic,cx,bowlY+0.02,zc));
+    g.add(v3Box(T,0.37,0.03,panD*0.98,M.white,cx,seatY,zc));
+  }
+  if(!btw && !round) g.add(v3Box(T,0.3,0.12,0.06,M.ceramic,cx,0.28,z0)); // visible soil pipe
   return g;
 }
 function v3BuildMirror(T, p, st, M, w) {
