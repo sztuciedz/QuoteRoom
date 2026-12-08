@@ -2089,17 +2089,31 @@ function selDeltaHtml(cat, id) {
 
 // Keep every area-priced item in step with the current room size.
 // Material qty = area + 10% waste; labour = area. No area yet -> qty 0 (nothing priced).
-function areaQty(a){ return a>0 ? Math.ceil(Math.round(a*1.1*10000)/100)/100 : 0; }
+function areaQty(a, w){ w = w || 1.1; return a>0 ? Math.ceil(Math.round(a*w*10000)/100)/100 : 0; }
+// Herringbone: +40% labour and another 10% of material for offcuts (20% in total)
+var HERRING_LABOUR = 1.4, HERRING_WASTE = 1.2;
+function itemIsHerring(c, it) {
+  if(!it || it.isOther || typeof tileEffLayout!=='function') return false;
+  var pr = findProd(c, it.accent ? it.pid : it.id); if(!pr) return false;
+  return tileEffLayout(pr, c, tileLayout[c.indexOf('floor_')===0 ? 'floor' : 'wall']).pattern==='herring';
+}
+function syncAreaItem(c, it, a) {
+  if(it.labourBase===undefined) it.labourBase = it.labour;
+  var hb = itemIsHerring(c, it);
+  it.herring = hb;
+  if(it.labourBase!==undefined) it.labour = hb ? Math.round(it.labourBase*HERRING_LABOUR*100)/100 : it.labourBase;
+  it.area = a; it.qty = areaQty(a, hb ? HERRING_WASTE : 1.1);
+}
 function qOf(item){ return (item.qty===undefined||item.qty===null||item.qty==='') ? 1 : Number(item.qty); }
 function syncAreaQuantities() {
   var d = getDims();
   ['floor_tiles','floor_lvt'].forEach(function(c){
-    Object.values(sel[c]||{}).forEach(function(it){ it.area=d.floor; it.qty=areaQty(d.floor); });
+    Object.values(sel[c]||{}).forEach(function(it){ syncAreaItem(c, it, d.floor); });
   });
   syncAccent();
   var wa = getMainWallArea(), aa = accentArea();
   ['wall_tiles','wall_panels'].forEach(function(c){
-    Object.values(sel[c]||{}).forEach(function(it){ var a = it.accent ? aa : wa; it.area=a; it.qty=areaQty(a); });
+    Object.values(sel[c]||{}).forEach(function(it){ syncAreaItem(c, it, it.accent ? aa : wa); });
   });
   Object.values(sel['ceiling']||{}).forEach(function(it){ it.area=d.floor; it.qty=d.floor; });
   Object.values(sel['electrical_heating']||{}).forEach(function(it){ it.area=d.floor; it.qty=d.floor; });
@@ -2113,7 +2127,7 @@ function syncAreaQuantities() {
 function areaCostLine(cat, p) {
   var it = sel[cat] && sel[cat][p.id]; if(!it) return '';
   if(!(it.area>0)) return '<div style="font-size:10px;color:#e07b5a;margin-top:6px">&#9888; '+(cat.indexOf('wall_')===0?'Enter room size and choose coverage area':'Enter room size in Preparations')+' to price this</div>';
-  return '<div style="font-size:11px;color:#999;margin-top:6px;line-height:1.5">Priced for your <b style="color:#d4a847">'+it.area.toFixed(2)+' m\xb2</b> (incl. 10% extra for cuts &amp; waste)</div>';
+  return '<div style="font-size:11px;color:#999;margin-top:6px;line-height:1.5">Priced for your <b style="color:#d4a847">'+it.area.toFixed(2)+' m\xb2</b> '+(it.herring ? '(herringbone: incl. 20% extra for cuts &amp; waste, +40% labour)' : '(incl. 10% extra for cuts &amp; waste)')+'</div>';
 }
 
 function recalc() {
@@ -2433,7 +2447,7 @@ function buildSummary() {
       html += '</div>';
       html += '<div style="flex:1">'
         + '<div style="font-size:11px;color:#555;text-transform:uppercase;letter-spacing:0.05em">'+(catLabels[cat]||cat)+'</div>'
-        + '<div style="font-size:13px;font-weight:600;color:#ccc;margin-top:2px">'+item.name+'</div>'
+        + '<div style="font-size:13px;font-weight:600;color:#ccc;margin-top:2px">'+item.name+(item.herring?' · herringbone':'')+'</div>'
         + (item.qty&&item.unit&&item.qty>1?'<div style="font-size:10px;color:#444;margin-top:1px">'+item.qty.toFixed(2)+' '+item.unit+'</div>':'')
       + '</div>'
       + '<div style="font-size:15px;font-weight:700;color:var(--accent)">'+fmt(itemGross)+'</div>'
@@ -2539,7 +2553,7 @@ function buildEmailHTML() {
       var labCost = item.labour&&item.area ? item.labour*item.area : (item.install||0)*qOf(item);
       var gross = Math.round((matCost+labCost+(item.extraFixings||0))*(1+cfg.margin/100)*(cfg.vatRegistered?1+cfg.vat/100:1));
       rows += '<tr><td style="padding:8px 12px;border-bottom:1px solid #eee;color:#555;font-size:13px">'+(catLabels[cat]||cat)+'</td>'
-            + '<td style="padding:8px 12px;border-bottom:1px solid #eee;color:#333">'+item.name+'</td>'
+            + '<td style="padding:8px 12px;border-bottom:1px solid #eee;color:#333">'+item.name+(item.herring?' · herringbone':'')+'</td>'
             + '<td style="padding:8px 12px;border-bottom:1px solid #eee;color:#333;text-align:right;font-weight:600">£'+gross+'</td></tr>';
     });
   });
@@ -2653,7 +2667,7 @@ function sendContact() {
     var items=sel[cat]?Object.values(sel[cat]):[];
     items.forEach(function(item){
       var g=Math.round(((item.price||0)*qOf(item)+(item.labour&&item.area?item.labour*item.area:(item.install||0)*qOf(item))+(item.extraFixings||0))*(1+t.cfg.margin/100));
-      lines.push((cnames[cat]||cat)+': '+item.name+' - \xa3'+g);
+      lines.push((cnames[cat]||cat)+': '+item.name+(item.herring?' (herringbone)':'')+' - \xa3'+g);
     });
   });
 
@@ -3496,7 +3510,7 @@ function renderLayoutPicker(surface) {
     Object.keys(GROUT).forEach(function(g){ h += chip('grout', g, '<span class="grout-dot" style="background:'+GROUT[g].c+'"></span>'+GROUT[g].n, e.grout===g); });
     h += '</div>';
   }
-  var note = herringAllowed(sp.p, sp.kind) ? 'Herringbone takes longer to lay and needs more cuts, so allow a little extra tile.'
+  var note = herringAllowed(sp.p, sp.kind) ? 'Herringbone takes longer to lay and needs more cuts: it adds <b>40% to the labour</b> and <b>another 10% of material</b> for offcuts (20% in total).'
     : 'Herringbone is only offered for small rectangular tiles. Large formats look best straight or in a brick bond.';
   box.innerHTML = h + '<div class="plan-info">'+note+'</div></div>';
 }
